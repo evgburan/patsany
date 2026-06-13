@@ -187,13 +187,22 @@
         c.save();c.globalAlpha=.5;c.fillStyle=sh(cfg.skin,-22);c.beginPath();c.ellipse(s*42,-34,20,15,0,0,7);c.fill();c.restore(); });
       [-1,1].forEach(s=>{path(c,cfg.skin,()=>{c.beginPath();c.ellipse(s*30,-12,17,13,0,0,7);c.closePath();},4);});
       c.strokeStyle=sh(cfg.skin,-30);c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(0,-66);c.lineTo(0,-24);c.stroke(); }
-    // полотенце
+    // таз/бёдра (телесная зона — чтобы без полотенца тело было цельным)
+    path(c,cfg.skin,()=>{c.beginPath();
+      c.moveTo(-42,-116); c.quadraticCurveTo(0,-122,42,-116);
+      c.quadraticCurveTo(46,-92,30,-66); c.quadraticCurveTo(13,-54,0,-60);
+      c.quadraticCurveTo(-13,-54,-30,-66); c.quadraticCurveTo(-46,-92,-42,-116);
+      c.closePath();},5);
+    // полотенце (во время «прикола» снимается)
+    if(!towelsHidden){
     path(c,cfg.towel,()=>{c.beginPath();c.moveTo(-44,-112);c.quadraticCurveTo(0,-124,44,-112);
       c.quadraticCurveTo(48,-72,38,-58);c.quadraticCurveTo(0,-48,-38,-58);c.quadraticCurveTo(-48,-72,-44,-112);c.closePath();});
     c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=4;c.beginPath();c.moveTo(-40,-104);c.lineTo(40,-104);c.stroke();
-    // дальняя рука
-    if(o.farUp){ limb(c,40,-188,60,-238,17,cfg.skin); path(c,cfg.skin,()=>{c.beginPath();c.arc(64,-246,11,0,7);c.closePath();},4); }
-    else { limb(c,40,-188,52,-118,17,cfg.skin); path(c,cfg.skin,()=>{c.beginPath();c.arc(54,-110,11,0,7);c.closePath();},4); }
+    }
+    // дальняя рука (поза)
+    { const P=o.pose||'idle';
+      const FH=({idle:[52,-118],up:[60,-238],wave:[52,-118],both:[60,-238],cross:[-16,-150],hips:[26,-128],talk:[52,-118]})[P]||[52,-118];
+      limb(c,40,-188,FH[0],FH[1],17,cfg.skin); path(c,cfg.skin,()=>{c.beginPath();c.arc(FH[0],FH[1],11,0,7);c.closePath();},4); }
     // торс
     path(c,cfg.skin,()=>{c.beginPath();c.moveTo(-44,-188);c.quadraticCurveTo(-50,-150,-40,-114);
       c.quadraticCurveTo(0,-104,40,-114);c.quadraticCurveTo(50,-150,44,-188);
@@ -201,12 +210,11 @@
     // тень сбоку торса
     c.fillStyle='rgba(0,0,0,.10)';c.beginPath();c.moveTo(20,-200);c.quadraticCurveTo(46,-160,34,-118);
     c.quadraticCurveTo(48,-150,42,-188);c.closePath();c.fill();
-    // ближняя рука
-    if(o.nearArm!==false){ const ga=o.gesture? -0.5:0;
-      c.save(); c.translate(-42,-186); c.rotate(ga);
-      if(cfg.robot){ robotArm(c,0,0,-10,70,16); }
-      else { limb(c,0,0,-10,70,17,cfg.skin); path(c,cfg.skin,()=>{c.beginPath();c.arc(-12,78,11,0,7);c.closePath();},4); }
-      c.restore(); }
+    // ближняя рука (поза)
+    if(o.nearArm!==false){ const P=o.pose||'idle';
+      const NH=({idle:[-52,-116],up:[-58,-238],wave:[-58,-244],both:[-58,-238],cross:[18,-150],hips:[-26,-128],talk:[-30,-150]})[P]||[-52,-116];
+      if(cfg.robot){ robotArm(c,-42,-186,NH[0],NH[1],16); }
+      else { limb(c,-42,-186,NH[0],NH[1],17,cfg.skin); path(c,cfg.skin,()=>{c.beginPath();c.arc(NH[0],NH[1],11,0,7);c.closePath();},4); } }
     c.restore();
     // шея
     limb(c,0,-214,0,-232,20,sd);
@@ -266,7 +274,12 @@
     // лучи (днём)
     if(!th.night){ c.save();c.globalAlpha=.16;c.fillStyle='#fff3d2';c.beginPath();c.moveTo(VW-120,150);c.lineTo(VW-380,VH*0.7);
       c.lineTo(VW-300,VH*0.7);c.lineTo(VW-70,150);c.closePath();c.fill();c.restore(); }
-    // печь
+    // верхний полок
+    c.fillStyle='#b07c3e';roundRect(40,VH*0.40,VW-80,26,8);c.fill();c.lineWidth=5;c.strokeStyle='rgba(60,30,10,.4)';c.stroke();
+    c.fillStyle='rgba(60,30,10,.25)';c.fillRect(40,VH*0.40+26,VW-80,8);
+    // нижний полок
+    c.fillStyle='#b07c3e';roundRect(20,VH-90,VW-40,30,8);c.fill();c.lineWidth=5;c.stroke();
+    // печь (рисуем перед нижним полком, чтобы стояла спереди)
     c.save();c.translate(70,VH-250);
     c.fillStyle='#3c2614';roundRect(0,70,150,180,12);c.fill();c.lineWidth=6;c.strokeStyle=OUT;c.stroke();
     const dg=c.createRadialGradient(75,210,2,75,210,40);dg.addColorStop(0,'#ffd27a');dg.addColorStop(.6,'#ff6a1f');dg.addColorStop(1,'#5a1c05');
@@ -278,11 +291,6 @@
       c.fillStyle=sg2;c.beginPath();c.arc(sx,sy,13,0,7);c.fill();}
     c.save();c.globalAlpha=gl;c.fillStyle='#ff9a44';c.beginPath();c.ellipse(75,40,70,30,0,0,7);c.fill();c.restore();
     c.restore();
-    // полок
-    c.fillStyle='#b07c3e';roundRect(40,VH*0.40,VW-80,26,8);c.fill();c.lineWidth=5;c.strokeStyle='rgba(60,30,10,.4)';c.stroke();
-    c.fillStyle='rgba(60,30,10,.25)';c.fillRect(40,VH*0.40+26,VW-80,8);
-    // нижний полок
-    c.fillStyle='#b07c3e';roundRect(20,VH-90,VW-40,30,8);c.fill();c.lineWidth=5;c.stroke();
     // табурет под моющимся
     c.fillStyle='#a8763a';c.beginPath();c.ellipse(washee.x,washee.y+2,52,16,0,0,7);c.fill();
     c.fillStyle='#8a5e2c';c.fillRect(washee.x-46,washee.y,92,26);c.beginPath();c.ellipse(washee.x,washee.y+26,46,12,0,0,7);c.fill();
@@ -294,15 +302,24 @@
     c.fillStyle=fg; c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,x,y-8); }
 
   // ---------- слоты/состояние ----------
-  const benchSlot=[{x:165,y:VH*0.40+8},{x:380,y:VH*0.40+4},{x:600,y:VH*0.40+8},{x:800,y:VH*0.40+4}];
+  const T=VH*0.40;
+  // «сетки» уровней: позиции пары (моющийся/банщик) + 4 места зрителей на полке
+  const LAYOUTS=[
+    { wee:[400,VH-150], wer:[672,VH-118], bench:[[150,T+8],[360,T+4],[580,T+8],[790,T+4]] },
+    { wee:[600,VH-150], wer:[330,VH-118], bench:[[150,T+4],[330,T+8],[520,T+4],[790,T+8]] },
+    { wee:[320,VH-150], wer:[592,VH-118], bench:[[470,T+6],[620,T],[740,T+6],[800,T+2]] },
+    { wee:[680,VH-150], wer:[410,VH-118], bench:[[150,T],[300,T+6],[470,T],[620,T+6]] },
+    { wee:[500,VH-150], wer:[760,VH-116], bench:[[150,T+6],[330,T],[510,T+6],[690,T]] },
+  ];
+  let benchSlot=LAYOUTS[0].bench.map(b=>({x:b[0],y:b[1]}));
   let washee={x:400,y:VH-150}, washer={x:670,y:VH-120};
   let backPt={x:washee.x+58,y:washee.y-150}, shoulder={x:washer.x-50,y:washer.y-186};
-  function layoutPair(flip){
-    if(!flip){ washee={x:400,y:VH-150}; washer={x:672,y:VH-118}; }
-    else { washee={x:680,y:VH-150}; washer={x:408,y:VH-118}; }
-    const dir=(washer.x>washee.x)?1:-1;
+  function applyLayout(L){
+    washee={x:L.wee[0],y:L.wee[1]}; washer={x:L.wer[0],y:L.wer[1]};
+    const dir=(washer.x>washee.x)?1:-1; st.flip=(dir<0);
     backPt={x:washee.x+58*dir, y:washee.y-150};
     shoulder={x:washer.x-52*dir, y:washer.y-188};
+    benchSlot=L.bench.map(b=>({x:b[0],y:b[1]}));
   }
 
   let chars=CAST.map(cfg=>({cfg,role:null,phase:Math.random()*6}));
@@ -310,17 +327,24 @@
   const dspots=[[-14,-2],[18,-12],[2,8],[24,16],[-20,18],[6,30],[-8,-22],[26,-2]];
   function makeDirt(){ dirt.length=0; const dir=(shoulder.x>backPt.x)?1:-1; dspots.forEach(p=>dirt.push({x:backPt.x+p[0]*dir,y:backPt.y+p[1],r:9+Math.random()*3,rot:Math.random()*6})); }
 
-  let st={washee:null,washer:null,bench:[],clean:0,locked:false,muted:false,score:0,round:0,theme:null};
+  const POSES=['wave','up','both','cross','hips','talk','idle'];
+  let prankIn=3+Math.floor(Math.random()*8); const prank={active:false,t0:-99}; let towelsHidden=false;
+  let st={washee:null,washer:null,bench:[],clean:0,locked:false,muted:false,score:0,round:0,theme:null,flip:false};
   function assign(prev){
     let idx=[0,1,2,3,4,5]; shuffle(idx); if(chars[idx[0]]===prev){[idx[0],idx[1]]=[idx[1],idx[0]];}
     chars.forEach(c2=>c2.role=null);
     st.washee=chars[idx[0]]; st.washee.role='washee';
     st.washer=chars[idx[1]]; st.washer.role='washer';
     st.bench=[chars[idx[2]],chars[idx[3]],chars[idx[4]],chars[idx[5]]];
+    const pp=POSES.slice(); shuffle(pp);
     st.bench.forEach((c2,i)=>{c2.role='bench';c2.bi=i;
-      c2.pose={look:(Math.random()*2-1)*0.7, gest:Math.random()<0.5, farUp:Math.random()<0.4};});
-    st.theme=THEMES[st.round % THEMES.length]; st.round++;
-    st.flip=Math.random()<0.5; layoutPair(st.flip);
+      c2.pose={p:pp[i%pp.length], look:(Math.random()*2-1)*0.7};});
+    // новая баня/время (без повтора подряд)
+    let th; do{ th=THEMES[Math.floor(Math.random()*THEMES.length)]; }while(th===st.theme && THEMES.length>1); st.theme=th;
+    // новая сетка-уровень (по кругу)
+    applyLayout(LAYOUTS[st.round % LAYOUTS.length]);
+    st.round++; bubbles.length=0;
+    if(--prankIn<=0){ prank.active=true; prank.t0=t; prankIn=3+Math.floor(Math.random()*8); }
     st.clean=0; st.locked=false; makeDirt();
   }
 
@@ -402,6 +426,8 @@
     c.clearRect(0,0,cv.width,cv.height);
     c.save(); c.translate(ox,oy); c.scale(scale,scale);
     c.textAlign='center'; c.textBaseline='middle';
+    const _pa = prank.active ? (t-prank.t0) : -1;
+    towelsHidden = _pa>=0.4 && _pa<2.9;
 
     scene();
     // пар сзади
@@ -410,7 +436,7 @@
 
     // полок: болтают (позы меняются каждый раунд)
     st.bench.forEach((ch,i)=>{ const sl=benchSlot[i]; const bob=Math.sin(t*1.8+ch.phase)*3; const ps=ch.pose||{};
-      guy(c,ch.cfg,sl.x,sl.y,0.62,{bob:bob,look:ps.look||0, headBob:Math.sin(t*1.1+ch.phase)*2, gesture:(ps.gest && Math.sin(t*0.8+ch.phase)>0.3), farUp:ps.farUp});
+      guy(c,ch.cfg,sl.x,sl.y,0.62,{bob:bob,look:ps.look||0, headBob:Math.sin(t*1.1+ch.phase)*2, pose:ps.p||'idle'});
       tag(ch.cfg.name, sl.x, sl.y-335*0.62-bob, '#fff3df','#5a3417'); });
 
     // моющийся
@@ -476,6 +502,29 @@
     // искры
     for(let i=spark.length-1;i>=0;i--){const s=spark[i];const age=t-s.t0;if(age>0.85){spark.splice(i,1);continue;}
       s.x+=s.vx;s.y+=s.vy;s.vy+=0.15;c.globalAlpha=1-age/0.85;c.font='22px serif';c.fillText(s.e,s.x,s.y);c.globalAlpha=1;}
+
+    // ===== МОСКОВСКИЙ ПРИКОЛ =====
+    if(prank.active){ const a=t-prank.t0;
+      if(a>=3){ prank.active=false; }
+      else {
+        // свет гаснет ПОЗЖЕ — сначала видно, как слетают полотенца
+        let dk;
+        if(a<1.4) dk=0; else if(a<1.8) dk=(a-1.4)/0.4; else if(a<2.6) dk=1; else dk=Math.max(0,1-(a-2.6)/0.4);
+        if(dk>0){ c.fillStyle='rgba(4,5,12,'+(0.93*dk)+')'; c.fillRect(0,0,VW,VH);
+          const eg=c.createRadialGradient(145,VH-60,4,145,VH-60,150); eg.addColorStop(0,'rgba(255,140,40,'+(0.5*dk)+')'); eg.addColorStop(1,'rgba(255,140,40,0)');
+          c.fillStyle=eg; c.beginPath();c.arc(145,VH-60,150,0,7);c.fill(); }
+        // надпись видна всё время
+        const ta = a<0.2 ? a/0.2 : (a>2.7 ? Math.max(0,1-(a-2.7)/0.3) : 1);
+        const sc=1+Math.sin(a*9)*0.05, jx=Math.sin(a*34)*4;
+        c.save(); c.globalAlpha=ta; c.translate(VW/2+jx,VH/2); c.scale(sc,sc);
+        c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+        c.font='900 96px "Russo One", sans-serif'; c.lineWidth=12; c.strokeStyle='#240000';
+        c.strokeText('МОСКОВСКИЙ',0,-54); c.strokeText('ПРИКОЛ',0,54);
+        c.fillStyle='#ff3b30'; c.fillText('МОСКОВСКИЙ',0,-54);
+        c.fillStyle='#ffd23b'; c.fillText('ПРИКОЛ',0,54);
+        c.restore();
+      }
+    }
 
     c.restore(); c.restore();
   }
