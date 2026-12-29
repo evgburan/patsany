@@ -1,7 +1,7 @@
 """EXR → webp для новой сцены: python3 encode2.py bg main:<id>… ex:<id>…"""
 import sys,json,os,numpy as np;sys.path.insert(0,'/home/claude/game/render')
 from comp import passes,rgb,den;from PIL import Image
-G='/home/claude/game/';O=G+'exr2/';AS=G+'assets2/';os.makedirs(AS,exist_ok=True)
+G='/home/claude/game/';O=G+'exr3/';AS=G+'assets3/';os.makedirs(AS,exist_ok=True)
 SC=dict(lamp=1.,win=1.5,fire=4.);MP=G+'layout.json'
 M=json.load(open(MP)) if os.path.exists(MP) else dict(ex={})
 M['reg']=[0,.27,1,.73];M['face']=[.365,.45,.27,.22]
@@ -14,29 +14,50 @@ def save(a,name,q,sc=1):
 def lights(c):
     A=rgb(c,'Denoising Albedo');N=rgb(c,'Denoising Normal');return {g:den(rgb(c,'Combined_'+g),A,N) for g in SC}
 def alpha(c): return np.clip(next(v for k,v in c.items() if k.endswith('.Combined') and v.ndim==3 and v.shape[-1]==4)[...,3],0,1)
+def patch(l,a,y0):
+    """камень без чёрного пятна"""
+    if not os.path.exists(O+'patch.exr'):return
+    q=lights(passes(O+'patch.exr'));H,W=q['lamp'].shape[:2];x=round(.17*1080);y=round(.33*1620)-y0;yy,xx=np.mgrid[0:H,0:W];t=np.clip(np.minimum(np.minimum(xx,W-1-xx),np.minimum(yy,H-1-yy))/18.,0,1);t=(t*t*(3-2*t))
+    if a is not None:t=t*(1-a[y:y+H,x:x+W])
+    for g in SC:l[g][y:y+H,x:x+W]=l[g][y:y+H,x:x+W]*(1-t[...,None])+q[g]*t[...,None]
 def bg():
-    c=passes(O+'bg.exr');l=lights(c)
+    c=passes(G+'exr2/bg.exr');l=lights(c);patch(l,None,0)
     for g,q,s in(('lamp',84,1),('win',76,.75),('fire',74,.6)): save(enc(l[g],SC[g]),'bg_'+g,q,s)
     z=chan(c,'ViewLayer.Depth.Z');d=np.clip(1-(z-1.2)/2.4,0,1);m=rgb(c,'Combined_mask')
     a=np.stack([m[...,0]*(m[...,2]>.2*m[...,0]+1e-4),m[...,1]*(m[...,2]<.3*m[...,1]+1e-4),d],-1);save((np.clip(a,0,1)*255).astype(np.uint8),'bg_aux',90)
 def main(k):
-    c=passes(O+f'{k}_n.exr');l=lights(c)
-    for g,q,s in(('lamp',86,1),('win',78,.7),('fire',74,.5)): save(enc(l[g],SC[g]),f'{k}_{g}',q,s)
-    nx,nz=chan(c,'ViewLayer.Normal.X'),chan(c,'ViewLayer.Normal.Z');save((np.clip(np.stack([nx*.5+.5,nz*.5+.5,nx*0],-1),0,1)*255).astype(np.uint8),f'{k}_aux',72,.5)
-    m=np.asarray(Image.open(O+f'{k}_mask.png'));save(m[...,3],f'{k}_al',82);h,w=m.shape[:2]
-    Image.fromarray(m[...,:3]).resize((400,round(400*h/w)),Image.LANCZOS).save(AS+f'{k}_mask.webp',quality=92,method=6)
+    for v in('n','b'):
+        if not os.path.exists(O+f'{k}_{v}_mask.png'):continue
+        N=k+('f' if v=='n' else 'b');c=passes(O+f'{k}_{v}.exr');l=lights(c)
+        if v=='n' and os.path.exists(O+f'{k}_nh.exr'):
+            q=lights(passes(O+f'{k}_nh.exr'));H,W=q['lamp'].shape[:2];fx=round(.365*1080);fy=round((.45-.27)*1620);yy,xx=np.mgrid[0:H,0:W];t=np.clip(np.minimum(np.minimum(xx,W-1-xx),np.minimum(yy,H-1-yy))/24.,0,1);t=(t*t*(3-2*t))[...,None]
+            for g in SC:l[g][fy:fy+H,fx:fx+W]=l[g][fy:fy+H,fx:fx+W]*(1-t)+q[g]*t
+        patch(l,np.asarray(Image.open(O+f'{k}_{v}_mask.png'))[...,3]/255.,round(.27*1620))
+        for g,q,s in(('lamp',86,1),('win',78,.7),('fire',74,.5)): save(enc(l[g],SC[g]),f'{N}_{g}',q,s)
+        nx,nz=chan(c,'ViewLayer.Normal.X'),chan(c,'ViewLayer.Normal.Z');save((np.clip(np.stack([nx*.5+.5,nz*.5+.5,nx*0],-1),0,1)*255).astype(np.uint8),f'{N}_aux',72,.5)
+        m=np.asarray(Image.open(O+f'{k}_{v}_mask.png'));save(m[...,3],f'{N}_al',82);h,w=m.shape[:2]
+        Image.fromarray(m[...,:3]).resize((400,round(400*h/w)),Image.LANCZOS).save(AS+f'{N}_mask.webp',quality=92,method=6)
     rows={g:[] for g in SC}
     for e in('shut','wow','talk'):
         q=lights(passes(O+f'{k}_{e}.exr'))
         for g in SC: rows[g].append(enc(q[g],SC[g]))
-    save(np.concatenate([np.concatenate(rows[g],1) for g in('lamp','win','fire')],0),f'{k}_fx',84)
-R_EX={'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B')
+    save(np.concatenate([np.concatenate(rows[g],1) for g in('lamp','win','fire')],0),f'{k}f_fx',84)
+R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B')
+def head(k,i,r,l,a):
+    """чёткая голова поверх кадра"""
+    hx,hy,_,_=json.load(open(O+f'ex_{k}_{i}_h.json'));c=passes(O+f'ex_{k}_{i}_h.exr');q=lights(c);ha=alpha(c);h,w=ha.shape;x0=hx-round(r[0]*864);y0=hy
+    yy,xx=np.mgrid[0:h,0:w];d=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/14.;m=np.clip(d,0,1);m=m*m*(3-2*m)
+    X0,Y0=max(0,x0),max(0,y0);X1,Y1=min(a.shape[1],x0+w),min(a.shape[0],y0+h);A_=(slice(Y0,Y1),slice(X0,X1));B_=(slice(Y0-y0,Y1-y0),slice(X0-x0,X1-x0));t=m[B_]
+    for g in SC: l[g][A_]=l[g][A_]*(1-t[...,None])+q[g][B_]*t[...,None]
+    a[A_]=a[A_]*(1-t)+ha[B_]*t
 def ex(k):
-    r=R_EX[SL[k]];fr=[passes(O+f'ex_{k}_{i}.exr') for i in range(8)];lg=passes(O+f'ex_{k}_leg.exr');al=[alpha(c) for c in fr];la=alpha(lg)
+    r=R_EX['P' if k=='pasha' else SL[k]];fr=[passes(O+f'ex_{k}_{i}.exr') for i in range(8)];lg=passes(O+f'ex_{k}_leg.exr');al=[alpha(c) for c in fr];la=alpha(lg)
     u=np.max(al,0);H,W=u.shape;cx=np.where(np.maximum(u.max(0),la.max(0))>.02)[0];cy=np.where(u.max(1)>.02)[0];x0,x1,y0=max(cx[0]-3,0),min(cx[-1]+4,W),max(cy[0]-3,0);ly=np.where(la.max(1)>.02)[0];lh=ly[-1]+3
     w,h=x1-x0,H-y0;lh=min(lh,h);at={g:np.zeros((h*3,w*3,3),np.uint8) for g in SC};aa=np.zeros((h*3,w*3),np.uint8)
     for i in range(9):
-        c=fr[i] if i<8 else lg;a=al[i] if i<8 else la;sl=(slice(y0,H),slice(x0,x1)) if i<8 else (slice(0,lh),slice(x0,x1));l=lights(c);Y,X=i//3*h,i%3*w
+        c=fr[i] if i<8 else lg;a=al[i] if i<8 else la;sl=(slice(y0,H),slice(x0,x1)) if i<8 else (slice(0,lh),slice(x0,x1));l=lights(c);a=a.copy()
+        if i<8 and os.path.exists(O+f'ex_{k}_{i}_h.json'): head(k,i,r,l,a)
+        Y,X=i//3*h,i%3*w
         for g in SC:
             q=enc(l[g][sl]*(a[sl][...,None]>.002),SC[g]);at[g][Y:Y+q.shape[0],X:X+w]=q
         q=(a[sl]*255+.5).astype(np.uint8);aa[Y:Y+q.shape[0],X:X+w]=q

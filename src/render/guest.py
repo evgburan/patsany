@@ -81,6 +81,7 @@ def sheet(c,bvh,jw,off):
         for j in range(n): F.append((i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n))
     N=sc.linen(c['sheet'],c['stripe']);o=sc.obj('sheet',V,F,N,True,U);s=o.modifiers.new('so','SOLIDIFY');s.thickness=.004;s.offset=1;d=o.modifiers.new('s','SUBSURF');d.levels=1;d.render_levels=1
 def hatprof(kind):
+    if kind=='cap': return [(1.02,-.024),(1.035,-.024),(1.045,-.012),(1.05,.005),(1.05,.035),(1.02,.070),(.93,.100),(.74,.124),(.50,.138),(.24,.145),(.001,.147)]
     if kind=='kolpak': return [(1.03,-.03),(1.07,-.035),(1.08,-.015),(1.06,.005),(1.055,.03),(1.03,.06),(.97,.09),(.86,.118),(.68,.144),(.46,.165),(.22,.180),(0.001,.184)]
     if kind=='budenovka': return [(1.03,-.04),(1.07,-.045),(1.08,-.02),(1.06,.01),(1.04,.045),(.98,.08),(.84,.112),(.60,.138),(.34,.162),(.16,.192),(.09,.215),(.001,.222)]
     if kind=='panama': return [(1.42,-.052),(1.44,-.046),(1.36,-.034),(1.16,-.016),(1.045,-.006),(1.03,.02),(1.0,.065),(.94,.098),(.80,.122),(.5,.134),(.2,.138),(.001,.138)]
@@ -101,7 +102,7 @@ def hat(c,ob,co,off,jw,M,bvh):
             t=k/5;p0=pr[max(0,i-1)];p1=pr[i];p2=pr[i+1];p3=pr[min(len(pr)-1,i+2)]
             pts.append(tuple(.5*((2*p1[q])+(-p0[q]+p2[q])*t+(2*p0[q]-5*p1[q]+4*p2[q]-p3[q])*t*t+(-p0[q]+3*p1[q]-3*p2[q]+p3[q])*t**3) for q in(0,1)))
     pts.append(pr[-1])
-    if HATSET is not None: pts=[(q[0],q[1]*(.80 if q[1]>.03 else 1)+(.006 if q[1]>.03 else 0)) for q in pts]
+    if HATSET is not None: pts=[(q[0],q[1]*((.62 if c['hatk']=='cap' else .80) if q[1]>.03 else 1)+(.006 if q[1]>.03 else 0)) for q in pts]
     MT=Matrix((( *side,),( *fw,),( *up,))).transposed().to_4x4();MT.translation=ctr+up*.010
     def fn(p,a,t):
         r=max(0.001,math.hypot(p[0],p[1]));n1=noise.noise(Vector((math.cos(a)*1.6,math.sin(a)*1.6,p[2]*14+sd*3)));n2=noise.noise(Vector((math.cos(a)*5,math.sin(a)*5,p[2]*40+sd)))
@@ -126,7 +127,7 @@ def hat(c,ob,co,off,jw,M,bvh):
         if es: bmesh.ops.subdivide_edges(bm,edges=es,cuts=1);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
     xs=[v.co.x for v in bm.verts];ww=max(xs)-min(xs);mx=(max(xs)+min(xs))/2;lim=sx*1.28;k0=min(1,lim/ww)
     for v in bm.verts: v.co.x=(v.co.x-mx)*k0;v.co.y*=max(k0,.8)
-    z0={'kolpak':.055,'budenovka':.045,'panama':.058,'ushanka':-.014}[c['hatk']];inv=MT.inverted();ok=True
+    z0={'cap':.050,'kolpak':.055,'budenovka':.045,'panama':.058,'ushanka':-.014}[c['hatk']];inv=MT.inverted();ok=True
     hb=BVHTree.FromObject(h,dg);cl=inv@(CAMLOCAL if CAMLOCAL is not None else Vector((0,-2.05,1.5)));a0=math.atan2(cl.y,cl.x)
     for v in bm.verts:
         a=a0+v.co.x/(sx*1.02);o=Vector((math.cos(a)*.5,math.sin(a)*.5,z0+v.co.y));d=Vector((-math.cos(a),-math.sin(a),0));hit=hb.ray_cast(o,d)
@@ -138,9 +139,10 @@ def hat(c,ob,co,off,jw,M,bvh):
     tc=N.n('ShaderNodeTexCoord');wv=N.n('ShaderNodeTexWave');wv.bands_direction='DIAGONAL';wv.inputs['Scale'].default_value=190;N.l(tc.outputs['Object'],wv.inputs['Vector']);N.l(N.bump(wv.outputs[1],.7,.0012),p.inputs['Normal']);N.l(p.outputs[0],N.out.inputs[0]);m2.materials.append(N.m)
     for pp in m2.polygons:pp.use_smooth=True
     # ворс
-    fuzz(h,ev,MT,c['hat'],9000 if c['hatk']!='ushanka' else 26000,.0045 if c['hatk']!='ushanka' else .013,c)
+    if c['hatk']!='cap': fuzz(h,ev,MT,c['hat'],9000 if c['hatk']!='ushanka' else 26000,.0045 if c['hatk']!='ushanka' else .013,c)
 def hairmat(col,rough=.35):
-    N=sc.NT('hairm');p=N.n('ShaderNodeBsdfHairPrincipled');p.parametrization='COLOR';p.inputs['Color'].default_value=(*col,1);p.inputs['Roughness'].default_value=rough;p.inputs['Radial Roughness'].default_value=.4;N.l(p.outputs[0],N.out.inputs['Surface']);return N.m
+    N=sc.NT('hair');inf=N.n('ShaderNodeHairInfo');p=N.n('ShaderNodeBsdfPrincipled');v=N.math('ADD',.62,N.math('MULTIPLY',inf.outputs['Random'],.62));c=N.n('ShaderNodeVectorMath');c.operation='SCALE';c.inputs[0].default_value=col;N.l(v,c.inputs['Scale'])
+    N.l(c.outputs[0],p.inputs['Base Color']);p.inputs['Roughness'].default_value=.42;p.inputs['Specular IOR Level'].default_value=.28;N.l(p.outputs[0],N.out.inputs[0]);return N.m
 def strands(name,lst,rad,mat):
     k=len(lst[0]);hc=bpy.data.hair_curves.new(name);hc.add_curves([k]*len(lst));a=np.array(lst,dtype=np.float32).reshape(-1);hc.attributes['position'].data.foreach_set('vector',a)
     r=hc.attributes.get('radius') or hc.attributes.new('radius','FLOAT','POINT');r.data.foreach_set('value',np.tile(np.linspace(rad,rad*.35,k),len(lst)).astype(np.float32))

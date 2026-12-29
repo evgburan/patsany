@@ -90,14 +90,16 @@ def prop(key,x):
 def fist(p,s,k=1.):
     for f in range(2,6):
         for j,a in((1,52),(2,62),(3,40)):p[f'finger{f}-{j}.{s}']=[('CURL',a*k)]
-def person(key,expr,pose,at,seat,look=(0,0),lod=1.,yaw=0,held=False,fz=1.):
-    x,TW,b=face.build(key,expr,pose,at,seat,look,lod,yaw);x['ob'].name='body_'+key;r=face.robe(x,fz=fz);r.name='robe_'+key
+def person(key,expr,pose,at,seat,look=(0,0),lod=1.,yaw=0,held=False,fz=1.,back=False,eye=None):
+    x,TW,b=face.build(key,expr,pose,at,seat,look,lod,yaw);x['ob'].name='body_'+key;face.wear(x,key)
     if x['c'].get('robot'):
         n=set(sc.S.objects);guest.robot(x['ob'],x['P'],x['RV'],x['used'],x['jp'])
         for o in set(sc.S.objects)-n:
-            if o.data.materials and o.data.materials[0].name.startswith('led'):o.location.y+=.128
+            if not back and o.data.materials and o.data.materials[0].name.startswith('led'):o.location.y+=.128
     if held:prop(key,x)
     x['TW']=TW
+    if eye is not None:
+        m=TW@x['mid'];TW=Matrix.Translation(Vector(eye)-m)@TW;x['TW']=TW
     face.finish(x,TW,b);return x,TW
 def proxies(which='AB'):
     for s in which:
@@ -105,7 +107,30 @@ def proxies(which='AB'):
         ob.matrix_world=Matrix.Translation((*SLOT[s],.952-P[nr,2].min()-.02))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,-pel[1],0));ob.visible_camera=False
 def begin(spp,out,pct=100,reg=None):
     sc.reset();sc.S=bpy.context.scene;sc.setup(spp,out,reg);room();lights();camera(pct=pct);sc.bucket(.50,-.22,.4525)
-def main(key,expr='n',**k): return person(key,expr,face.reach(key,face.sitpose(lean=0,nod=11),{'L':rest('L'),'R':rest('R')}),(0,-.20),.4525,(0,3),**k)
+OUT=(1,-.25,.05)
+def hip(s): return lambda A:A['hip'+s]+V((-1 if s=='L' else 1)*.115,-.005,.135)
+TH=95
+def front(key):
+    """у каждого своя поза лицом"""
+    sp=face.sitpose;R_={'L':rest('L'),'R':rest('R')}
+    if key=='kim': return sp(lean=3,nod=10,tilt=5,turn=4),{'L':rest('L'),'R':(hip('R'),OUT,20,.3)}
+    if key=='kirill': return sp(lean=4,nod=11),{'L':(hip('L'),OUT,20,.3),'R':(hip('R'),OUT,20,.3)}
+    if key=='danila': return sp(lean=0,nod=11,tilt=-4),{'L':rest('L'),'R':(off('C',.225,.30,-.10),(.9,-.2,-.6),TH,.97)}
+    if key=='pasha': return sp(lean=0,nod=11,tilt=4),{'L':(off('C',-.27,.24,-.02),(.9,-.1,-.6),0,.9),'R':rest('R')}
+    if key=='tim': return sp(lean=-2,nod=12,tilt=-5),{'L':rest('L'),'R':(hd(.085,-.075,.035),(1,.15,.45),30,.35)}
+    return sp(lean=0,nod=11),R_
+def behind(key):
+    """и своя поза спиной"""
+    sp=face.sitpose;t={'buran':30,'kim':-34,'pasha':32,'danila':-30,'kirill':24,'tim':-36}[key];h={'L':rest('L',.25,.8),'R':rest('R',.25,.8)}
+    if key=='kirill': h={'L':(hip('L'),OUT,20,.3),'R':(hip('R'),OUT,20,.3)}
+    if key=='tim': h['R']=(hd(.05,-.115,-.03),(1,.25,.35),20,.3)
+    if key=='danila': h['L']=(off('C',-.36,.22,.02),(.9,-.2,-.5),TH,.97)
+    if key=='pasha': h['L']=(off('C',-.34,.16,.14),(1,0,-.4),0,.95)
+    return sp(lean=7,nod=6,turn=t),h
+def main(key,expr='n',**k):
+    p,h=front(key);return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,7 if key=='tim' else 3),eye=(0,-.335,1.352),**k)
+def rear(key,**k):
+    p,h=behind(key);return person(key,'n',face.reach(key,p,h),(0,-.12),.4525,(0,0),yaw=math.pi,back=True,eye=(0,-.20,1.352),**k)
 PH_=[0]
 def extra(key,i,n,slot,**k):
     PH_[0]=i/(n-1)
@@ -130,11 +155,11 @@ if __name__=='__main__' and sys.argv[1]=='sheet':
     w,h=ims[0].size;im=Image.new('RGB',(w*4,h*2))
     for q,x in enumerate(ims):im.paste(x,(q%4*w,q//4*h))
     im.save(G+'cmp.png')
-if __name__=='__main__' and sys.argv[1]=='head':
+if __name__=='__main__' and sys.argv[1]=='look':
     from PIL import Image
-    begin(16,'/tmp/x.png',100,(.26,.38,.74,.74));keep=set(sc.S.objects);ims=[]
-    for k,e in [q.split(':') for q in sys.argv[2:]]:
-        png('/tmp/hd.png',.2);sc.S.render.use_crop_to_border=True;x,TW=main(k,e);bpy.ops.render.render(write_still=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
-    w,h=ims[0].size;im=Image.new('RGB',(w*len(ims),h))
-    for q,x in enumerate(ims):im.paste(x,(q*w,0))
+    a=sys.argv[2:];pct,spp=int(a[0]),int(a[1]);begin(spp,'/tmp/x.png',pct,(.0,0,1,.80));keep=set(sc.S.objects);ims=[]
+    for q in a[2:]:
+        k,e=q.split(':');png('/tmp/hd.png',.2);sc.S.render.use_crop_to_border=True;t=time.time();x,TW=rear(k,lod=.6) if e=='back' else main(k,e,lod=.6);b=time.time()-t;bpy.ops.render.render(write_still=True);print(q,round(b),round(time.time()-t),flush=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
+    w,h=ims[0].size;m=min(len(ims),6);im=Image.new('RGB',(w*m,h*((len(ims)+m-1)//m)))
+    for q,x in enumerate(ims):im.paste(x,(q%m*w,q//m*h))
     im.save(G+'cmp.png')

@@ -30,20 +30,24 @@ EXPR={
  'laugh':ex('mouth-corner-puller',1.0)+ex('mouth-open',.35)+ex('eye-*-slit',.7),
 }
 CH={
- 'buran':dict(m=.25,w=-.1,h=.35,tone=(.60,.35,.24),red=(.60,.215,.14),hair=(.27,.16,.065),brow=(.095,.052,.026),iris=(.20,.30,.36),beard=.0065,bcol=(.115,.062,.030),bn=5200,long=1,
-   sh=[('head/head-rectangular',.45),('head/head-scale-vert-incr',.25),('chin/chin-width-incr',.25),('nose/nose-scale-vert-incr',.2)],hat=(.46,.42,.36),band=(.42,.05,.04),txt='БУРАН',hatk='kolpak',robe=(.50,.17,.10),seed=1),
- 'kim':dict(m=.3,w=.2,h=0,tone=(.52,.295,.175),red=(.52,.20,.115),hair=(.020,.013,.009),brow=(.022,.014,.010),iris=(.075,.040,.020),beard=.0018,bcol=(.05,.03,.02),bn=4200,
-   sh=[('head/head-oval',.4),('head/head-fat-incr',.25)]+two('cheek/*-cheek-bones-incr',.6)+two('eyes/*-eye-height2-decr',.55)+two('eyes/*-eye-epicanthus-in',.6)+two('eyes/*-eye-corner2-up',.35)+[('eyes/r-eye-height2-decr',.35)],hat=(.055,.085,.15),band=(.65,.60,.5),txt='КИМ',hatk='budenovka',robe=(.20,.33,.50),seed=2),
- 'pasha':dict(m=.05,w=-1.1,h=.45,tone=(.62,.39,.28),red=(.63,.25,.175),hair=(.13,.075,.04),brow=(.09,.05,.028),iris=(.12,.26,.36),beard=.0026,bcol=(.20,.11,.055),bn=4600,
-   sh=[('head/head-oval',.5),('head/head-fat-decr',.45),('nose/nose-scale-depth-incr',.35),('nose/nose-scale-vert-incr',.35),('chin/chin-prominent-incr',.3)]+two('ears/*-ear-wing-incr',.5),hat=(.50,.36,.08),band=(.05,.05,.05),txt='3000',hatk='kolpak',robe=(.62,.43,.12),glasses='round',robot=True,seed=3),
- 'danila':dict(m=0,w=1.5,h=.3,tone=(.64,.39,.275),red=(.66,.245,.165),hair=(.075,.042,.022),brow=(.10,.055,.030),iris=(.20,.30,.30),beard=.0045,bcol=(.17,.09,.042),bn=5200,low=1,
-   sh=[('head/head-round',.7),('head/head-fat-incr',.55),('nose/nose-point-width-incr',.4),('chin/chin-width-incr',.4)],hat=(.36,.05,.04),band=(.80,.74,.6),txt='ДАНИЛА',hatk='kolpak',robe=(.40,.60,.60),glasses='rect',seed=5),
- 'kirill':dict(m=.8,w=.9,h=.4,tone=(.165,.080,.043),red=(.20,.075,.040),hair=(.014,.010,.008),brow=(.014,.010,.008),iris=(.060,.030,.014),beard=.0125,bcol=(.024,.015,.010),bn=11000,bigbrow=1,
-   sh=[('head/head-square',.35),('head/head-rectangular',.2),('nose/nose-scale-vert-incr',.25),('nose/nose-point-width-incr',.3),('chin/chin-width-incr',.3)],hat=(.16,.15,.15),band=(.55,.08,.05),txt='КИРИЛЛ',hatk='ushanka',robe=(.78,.74,.66),seed=6),
- 'tim':dict(m=.15,w=.05,h=.1,tone=(.62,.385,.27),red=(.63,.25,.17),hair=(.055,.032,.018),brow=(.045,.026,.015),iris=(.14,.075,.035),beard=.0013,bcol=(.12,.07,.04),bn=2600,
-   sh=[('head/head-oval',.35),('head/head-triangular',.2),('nose/nose-point-width-incr',.45),('nose/nose-flaring-incr',.4)]+two('eyes/*-eye-scale-incr',.25),hat=(.07,.20,.10),band=(.75,.70,.58),txt='ТИМУР',hatk='panama',robe=(.20,.40,.25),seed=4),
+ 'buran':dict(m=.55,w=-.2,h=.35,tone=(.60,.36,.25),red=(.60,.225,.15),hair=(.33,.205,.095),brow=(.17,.10,.05),iris=(.20,.31,.38),beard=.0062,bcol=(.20,.105,.048),bn=8500,style='tousle',smile=.8,
+   sh=[('head/head-rectangular',.6),('head/head-scale-vert-incr',.3),('chin/chin-width-incr',.4),('nose/nose-scale-vert-incr',.25),('eyebrows/eyebrows-trans-down',.35)],hatk=None,txt='БУРАН',num='1',robe=(.52,.10,.06),trim=(.82,.76,.66),shorts=(.07,.07,.09),seed=1),
+ 'kim':dict(m=.35,w=.65,h=0,tone=(.62,.375,.255),red=(.63,.25,.165),hair=(.085,.050,.028),brow=(.085,.050,.028),iris=(.15,.25,.34),beard=.0055,bcol=(.17,.075,.030),bn=7500,style='short',smile=.95,moles=[(-.061,-.010),(-.052,-.043),(-.047,-.062),(-.058,.040)],
+   sh=[('head/head-round',.35),('head/head-fat-incr',.45),('nose/nose-point-width-incr',.3)]+two('cheek/*-cheek-bones-incr',.35)+two('eyes/*-eye-height2-decr',.30)+two('eyes/*-eye-corner2-up',.2),
+   asym=[('expression/units/caucasian/eye-right-slit',.30),('expression/units/caucasian/eye-left-slit',.55),('expression/units/caucasian/eye-left-closure',.26),('expression/units/caucasian/eyebrows-left-down',.5),('expression/units/caucasian/eyebrows-right-extern-up',.6)],
+   hat=(.055,.085,.15),band=(.65,.60,.5),txt='КИМ',num='7',hatk=None,robe=(.16,.30,.52),trim=(.80,.78,.70),shorts=(.42,.07,.05),seed=2),
+ 'pasha':dict(m=.1,w=-1.1,h=.45,tone=(.64,.41,.30),red=(.64,.27,.19),hair=(.11,.065,.035),brow=(.10,.056,.032),iris=(.14,.30,.44),beard=.0026,bcol=(.20,.11,.055),bn=5200,style='short',smile=1.05,
+   sh=[('head/head-oval',.6),('head/head-fat-decr',.6),('nose/nose-scale-depth-incr',.35),('nose/nose-scale-vert-incr',.35),('chin/chin-prominent-incr',.3),('mouth/mouth-laugh-lines-in',.8),('mouth/mouth-scale-horiz-incr',.35)]+two('ears/*-ear-wing-incr',.5),hat=(.030,.040,.085),band=(.70,.16,.05),txt='3000',num='3000',hatk='cap',robe=(.62,.43,.10),trim=(.05,.05,.06),shorts=(.08,.12,.22),glasses='round',robot=True,seed=3),
+ 'danila':dict(m=0,w=2.2,h=.3,tone=(.66,.41,.30),red=(.70,.235,.170),hair=(.060,.034,.018),brow=(.12,.068,.036),iris=(.20,.30,.34),beard=.0036,bcol=(.16,.085,.040),bn=5600,low=1,style='spiky',smile=.45,
+   sh=[('head/head-round',1.),('head/head-fat-incr',1.),('neck/neck-double-incr',.8),('nose/nose-point-width-incr',.4),('chin/chin-width-incr',.5)]+two('cheek/*-cheek-volume-incr',.8),hatk=None,txt='ДАНИЛА',num='100',robe=(.38,.60,.62),trim=(.85,.82,.74),shorts=(.10,.20,.24),glasses='rect',seed=5),
+ 'kirill':dict(m=.9,w=1.0,h=.4,tone=(.455,.262,.158),red=(.47,.185,.110),hair=(.024,.015,.010),brow=(.018,.011,.008),iris=(.15,.14,.085),beard=.0125,bcol=(.032,.018,.011),bn=12000,style='fade',bigbrow=1,smile=0,
+   sh=[('head/head-square',.4),('head/head-rectangular',.25),('nose/nose-scale-vert-incr',.25),('nose/nose-point-width-incr',.35),('chin/chin-width-incr',.35),('eyebrows/eyebrows-trans-down',.5)],hatk=None,txt='КИРИЛЛ',num='10',robe=(.76,.72,.63),trim=(.55,.08,.05),shorts=(.055,.055,.06),seed=6),
+ 'tim':dict(m=.25,w=.1,h=.1,tone=(.64,.40,.285),red=(.65,.26,.18),hair=(.060,.035,.020),brow=(.040,.024,.014),iris=(.14,.075,.035),beard=.0013,bcol=(.12,.07,.04),bn=2600,style='messy',bigbrow=1,smile=.3,
+   sh=[('head/head-oval',.35),('head/head-triangular',.25),('nose/nose-point-width-incr',.5),('nose/nose-flaring-incr',.45),('forehead/forehead-scale-vert-incr',.3)]+two('eyes/*-eye-scale-incr',.4)+two('expression/units/caucasian/eyebrows-*-inner-up',.0),hatk=None,txt='ТИМУР',num='5',robe=(.14,.38,.20),trim=(.80,.76,.62),shorts=(.42,.38,.30),seed=4),
 }
 def makebody(key,c,expr,pose,mat):
+    cl=max([k for q,k in expr if 'closure' in q]+[0]);sm=c.get('smile',.6)/.6
+    expr=[(q,k*sm if 'corner-puller' in q and cl<.5 else k) for q,k in expr]+[(q,k*(1-min(1,cl*1.3))) for q,k in c.get('asym',[])]
     V=human.body_verts(c['m'],c['w'],c['h'],c['sh']+expr);n=len(V)
     grp={};g=None
     for l in open(D+'3dobjs/base.obj'):
@@ -66,6 +70,7 @@ def skinface(c):
     r=c['red'];prev=mx(sp.outputs[1],(r[0]*1.0,r[1]*.78,r[2]*.78),prev,.72)
     prev=mx(sp.outputs[0],(r[0]*.72,r[1]*.52,r[2]*.58),prev,.86)
     prev=mx(sp.outputs[2],tuple((a*.55+b*.45) if c['beard']<.004 else (a*.12+b*.88) for a,b in zip(c['tone'],c['bcol'])),prev,.50 if c['beard']<.004 else .82)
+    prev=mx(at.outputs['Alpha'],tuple(v*1.1 for v in c['hair']),prev,.93)
     t.links.new(prev,p.inputs['Base Color'])
     if sum(c['tone'])<.5:p.inputs['Subsurface Scale'].default_value=.0022
     return m
@@ -114,21 +119,26 @@ def build(key,expr='n',pose=None,at=(0,-.22),seat=.4525,look=(0,0),lod=1.,yaw=0,
     # брови
     bz=.0215+.004*np.clip((ax-.012)/.03,0,1)-.10*np.clip(ax-.040,0,1)*1.6
     th=(.0062 if c.get('bigbrow') else .0044)*(1-.45*np.clip((ax-.02)/.04,0,1));br=np.exp(-((z-bz-.0035*(1 if expr=='wow' else 0))/th)**2*1.0)*ss(.0085,.014,ax)*ss(.058,.046,ax)*(y>-.02)*near
-    me0=ob.data;fa=me0.attributes.new('fm','FLOAT_COLOR','POINT');bs=np.clip(bw*(1.0 if c['beard']<.004 else .8)+br*.5,0,1)
-    fa.data.foreach_set('color',np.stack([lip[used],nose[used]*near[used],bs[used],np.ones(len(used))],-1).astype(np.float32).ravel())
+    aw=np.zeros(n)
+    for k_,pr_ in json.load(open(D+'rigs/default_weights.mhw'))['weights'].items():
+        if any(q_ in k_ for q_ in('upperarm','lowerarm','wrist','finger','metacarpal','shoulder','clavicle')):
+            for i_,w_ in pr_: aw[i_]+=w_
+    na=(aw<.04);bw=bw*na;br=br*na;nose=nose*na
+    me0=ob.data;fa=me0.attributes.new('fm','FLOAT_COLOR','POINT');sw=scalp(c,loc)*na;bs=np.clip(bw*(1.0 if c['beard']<.004 else .8)+br*.5,0,1)
+    fa.data.foreach_set('color',np.stack([lip[used],nose[used]*near[used],bs[used],sw[used]],-1).astype(np.float32).ravel())
     wa={}
-    for nm,w in(('w_b',bw),('w_e',br)):
+    for nm,w in(('w_b',bw),('w_e',br),('w_s',sw)):
         a=me0.attributes.new(nm,'FLOAT','POINT');a.data.foreach_set('value',w[used].astype(np.float32))
     dg=bpy.context.evaluated_depsgraph_get();ev=ob.evaluated_get(dg);me=ev.to_mesh();me.calc_loop_triangles();co=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3).astype(float)
     def vat(nm):
         q=np.empty(len(me.vertices),np.float32);me.attributes[nm].data.foreach_get('value',q);return q
-    wb,we=vat('w_b'),vat('w_e')
+    wb,we,wsc=vat('w_b'),vat('w_e'),vat('w_s')
     # посадка и поворот к камере: модель смотрит в +Y -> разворачиваем
     pel=np.array(jp['pelvis.L']);nr=(abs(co[:,0])<.2)&(co[:,1]<pel[1]+.10)&(co[:,1]>pel[1]-.2);zmin=co[nr,2].min()
     TW=Matrix.Translation((at[0],at[1],seat-zmin-.02))@Matrix.Rotation(math.pi+yaw,4,'Z')@Matrix.Translation((0,-pel[1],0))
     before=set(sc.S.objects)-{ob}
     HR=R
-    ctx=dict(RV=RV,polys=[tuple(f.vertices) for f in me.polygons],c=c,ob=ob,co=co,me=me,jp=jp,M=M,P=P,used=used,mid=mid,R=R,ey=ey,mz=mz,lod=lod);ctx.update(restneck=M['neck01'].inverted()@jp['neck01'],resth={k:M[k].inverted()@v for k,v in jp.items()})
+    ctx=dict(RV=RV,polys=[tuple(f.vertices) for f in me.polygons],c=c,ob=ob,co=co,me=me,jp=jp,M=M,P=P,used=used,mid=mid,R=R,ey=ey,mz=mz,lod=lod,wsc=wsc);ctx.update(restneck=M['neck01'].inverted()@jp['neck01'],resth={k:M[k].inverted()@v for k,v in jp.items()})
     for s in 'lr': eye(ey[s][0],ey[s][1],R,c,look)
     # щетина/борода
     rnd=random.Random(c['seed']);fw=R@Vector((0,1,0));up=R@Vector((0,0,1));sd=R@Vector((1,0,0))
@@ -150,7 +160,8 @@ def build(key,expr='n',pose=None,at=(0,-.22),seat=.4525,look=(0,0),lod=1.,yaw=0,
     grow(we,1900 if c.get('bigbrow') else 1100,.0085,.000085,c['brow'],bf,4,.4)
     # ресницы: по краю века
     global LAST;LAST=ctx
-    lash(ctx,ey,expr);hats(ctx);hairs(ctx)
+    lash(ctx,ey,expr);hairdo(ctx);moles(ctx)
+    if c['hatk']: hats(ctx)
     if c.get('glasses'): glasses(ctx)
     return ctx,TW,before
 def finish(ctx,TW,before,extra=()):
@@ -182,9 +193,10 @@ def hats(x):
     # guest.hat ожидает вид со спины: текст кладём на лоб
     c=x['c'];o=x['ob'];guest.CAMLOCAL=Vector(x['mid'])+x['R']@Vector((0,2,.12))
     R=x['R'];l=(x['co']-np.array(x['mid']))@np.array(R);q=np.abs(l[:,2]-.055)<.006;q&=(np.linalg.norm(l,axis=1)<.25)&(np.abs(l[:,0])<.092)&(l[:,1]<.040)&(l[:,1]>-.21);sl=l[q];yc=(sl[:,1].max()+sl[:,1].min())/2;sx=np.abs(sl[:,0]).max()+.003;sy=(sl[:,1].max()-sl[:,1].min())/2+.003
-    lo={'kolpak':.035,'budenovka':.045,'panama':.052,'ushanka':.062}[c['hatk']]
+    lo={'kolpak':.035,'budenovka':.045,'panama':.052,'ushanka':.062,'cap':.040}[c['hatk']]
     T=R@Matrix.Rotation(math.radians(9),3,'X');up=T@Vector((0,0,1));fw=T@Vector((0,1,0));sd=T@Vector((1,0,0));ctr=x['mid']+R@Vector((0,yc,.030+lo-.004))
     guest.HATSET=(ctr,sd,fw,up,sx,sy);guest.hat(c,o,x['co'],Vector((0,0,0)),x['jp'],x['M'],None)
+    if c['hatk']=='cap': visor(x,ctr,sd,fw,up,sx,sy)
 def hairs(x):
     import guest
     c=x['c'];co=x['co'];me=x['me'];R=x['R'];mid=np.array(x['mid']);l=(co-mid)@np.array(R);X_,Y_,Z_=l.T;d=np.linalg.norm(l-np.array([0,-.075,.02]),axis=1);rnd=random.Random(2)
@@ -212,12 +224,12 @@ def glasses(x):
         for i,q in enumerate(pts): s.points[i].co=(*q,1)
         s.use_cyclic_u=cyc;cu.materials.append(N.m);o=bpy.data.objects.new(nm,cu);sc.S.collection.objects.link(o)
     W=lambda a,b,z:mid+R@Vector((a,b,z))
-    rx,rz=(.0235,.0215) if c['glasses']=='round' else (.0275,.0190);e=2.1 if c['glasses']=='round' else 4.2
+    rx,rz=(.0235,.0215) if c['glasses']=='round' else (.0262,.0182);e=2.1 if c['glasses']=='round' else 4.2
     for s in(-1,1):
         cx=s*(sep*.98);ring=[]
         for i in range(56):
             a=i/56*2*math.pi;ca,sa=math.cos(a),math.sin(a);q=(abs(ca)**e+abs(sa)**e)**(-1/e);ring.append(W(cx+ca*q*rx,yo-.0035*((ca*q*rx+s*.010)/.03)**2*1.2,-.002+sa*q*rz-(.0012 if sa<0 else 0)))
-        tube(ring,.0015 if c['glasses']=='round' else .0021,True)
+        tube(ring,.0018 if c['glasses']=='round' else .0028,True)
         me=bpy.data.meshes.new('lens');me.from_pydata([tuple(q) for q in ring],[],[tuple(range(56))]);o=bpy.data.objects.new('lens',me);sc.S.collection.objects.link(o);me.materials.append(G.m);o.visible_shadow=False
         tube([W(cx+s*rx*.97,yo-.004,.006),W(cx+s*(rx+.006),yo-.008,.007),W(s*(sep+rx+.013),yo-.05,.007),W(s*(sep+rx+.014),yo-.115,.002)],.0017)
     b=sep*.98-rx;tube([W(-b*1.02,yo+.000,.003),W(-b*.4,yo+.0035,.0065),W(b*.4,yo+.0035,.0065),W(b*1.02,yo+.000,.003)],.0017)
@@ -388,7 +400,131 @@ def reach(key,pose,hands):
         for f in range(2,6):
             q=sk[f'finger{f}-1.{s}'];fd=(sk[f'finger{f}-3.{s}'][2]-q[1]).normalized();ca_=fd.cross(pal).normalized()
             for j,an in((1,58),(2,72),(3,48)): pose[f'finger{f}-{j}.{s}']=[(tuple(ca_),an*curl)]
-        if curl>.3:
+        if curl>.3 and curl!=.97:
             q=sk['finger1-1.'+s];fd=(sk['finger1-3.'+s][2]-q[1]).normalized();ca_=fd.cross(pal).normalized()
             for j,an in((2,30),(3,30)): pose[f'finger1-{j}.{s}']=[(tuple(ca_),an*curl)]
     return pose
+
+# ---------- причёски
+def _ss(a,b,t): t=np.clip((t-a)/(b-a),0,1);return t*t*(3-2*t)
+def scalp(c,l):
+    """вес волосистой части; l — координаты от середины глаз: x вбок, y вперёд, z вверх"""
+    X_,Y_,Z_=l.T;az=np.arctan2(np.abs(X_),Y_+.085);rec={'fade':.012,'messy':.010,'tousle':.008,'short':.012}.get(c['style'],0)
+    zl=np.interp(az,[0,.45,.75,1.0,1.18,1.35,1.6,2.0,2.5,3.15],[.064+rec*.4,.066+rec*1.6,.058+rec,.030,-.012,.004,.030,-.030,-.075,-.088])
+    w=_ss(-.004,.005,Z_-zl);w[(np.abs(X_)>.080)&(Z_<.034)&(Y_>-.13)]=0;w[np.linalg.norm(l-np.array([0,-.08,.02]),axis=1)>.19]=0;return w
+def hairdo(x):
+    import guest
+    c=x['c'];st=c['style'];co=x['co'];me=x['me'];R=x['R'];mid=np.array(x['mid']);l=(co-mid)@np.array(R);w=x['wsc'].astype(float).copy();rnd=random.Random(c['seed']*7)
+    if c['hatk']: w*=1-_ss(.045,.060,l[:,2])
+    if w.sum()<=0:return
+    N={'fade':46000,'tousle':38000,'long':21000,'spiky':42000,'messy':40000,'buzz':30000,'short':36000}[st];pts,nn=sample(co,me,w,int(N*x['lod']),5);up=R@Vector((0,0,1));sd=R@Vector((1,0,0));fw=R@Vector((0,1,0));out=[]
+    k={'long':11,'buzz':3}.get(st,6);bv=BVHTree.FromPolygons([Vector(v) for v in co],x['polys']) if st=='long' else None;S0=c['seed']*4.1
+    for p,q in zip(pts,nn):
+        p=Vector(p);q=Vector(q).normalized();L_=R.transposed()@(p-Vector(mid));lx,ly,lz=L_;t=float(_ss(.040,.078,lz));cl=Vector([noise.noise(Vector((lx*70+j*9,ly*70,lz*70+S0))) for j in range(3)]);a=p;s=[tuple(p)];g=Vector([rnd.gauss(0,.10) for _ in range(3)])
+        if st=='long':
+            sg=1 if lx>.012 else -1;ln=.175*rnd.uniform(.80,1.08);off=rnd.uniform(.002,.013);front=float(_ss(-.10,.0,ly))
+            for i in range(1,k):
+                f=i/(k-1);loc=R.transposed()@(a-Vector(mid));dn=float(_ss(.055,.0,loc.z));v=(-fw*(1.0-.80*dn)*(1 if loc.y>-.11 else .15)+sd*sg*(.55*(1-dn))-up*(.20+1.25*dn)+q*(.55*(1-f)**3)*(1+front)+cl*.16+g*.45).normalized();a=a+v*ln/(k-1)
+                h=bv.find_nearest(a)
+                if h[0] is not None:
+                    d=(a-h[0]);need=off+.007*math.sin(math.pi*min(1,f*1.3))
+                    if d.dot(h[1])<need: a=h[0]+h[1]*need
+                s.append(tuple(a))
+        else:
+            if st=='spiky': ln=.009+(.032-.009)*t*(1-.35*float(_ss(-.10,-.17,ly)));d0=q*.55+(up*.95+fw*.22+cl*.75)*max(.15,t)-up*.55*(1-t)
+            elif st=='messy': ln=.013+(.052-.013)*t;d0=q*.55+(up*.45-fw*.45+sd*.55+cl*.95)*max(.12,t)-up*.5*(1-t)
+            elif st=='tousle': ln=.024+(.050-.024)*t;d0=q*.40+(fw*.42+sd*.66+up*.12+cl*.62)*max(.2,t)-up*.75*(1-t)-fw*.25*(1-t)
+            elif st=='fade': ln=.0035+.0135*t;d0=q*.55+fw*.65*t-up*.35*(1-t)+cl*.25
+            elif st=='buzz': ln=.0045;d0=q*.6+fw*.3-up*.25
+            else: ln=.010+.014*t;d0=q*.45+fw*.5*t-up*.6*(1-t)-fw*.2*(1-t)+cl*.3
+            ln*=rnd.uniform(.65,1.1)
+            for i in range(1,k):
+                f=i/(k-1);v=(d0*(.5+.5*f)+q*(.6*(1-f))+g*.8+(-up*.35*f*t if st in('messy','tousle') else Vector((0,0,0)))).normalized();a=a+v*ln/(k-1);s.append(tuple(a))
+        out.append(s)
+    guest.strands('hair',out,.000105/max(.5,x['lod']**.5),guest.hairmat(c['hair'],.28))
+def moles(x):
+    c=x['c'];R=x['R'];bv=BVHTree.FromPolygons([Vector(v) for v in x['co']],x['polys'])
+    for a,b in c.get('moles',()):
+        h=bv.ray_cast(x['mid']+R@Vector((a*1.35,.20,b)),(R@Vector((-a*.35,-.20,0))).normalized())
+        if h[0] is None:continue
+        N=sc.NT('mole');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.075,.030,.018,1);p.inputs['Roughness'].default_value=.5;N.l(p.outputs[0],N.out.inputs[0])
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=h[0]);o=bpy.context.object;o.name='mole';o.rotation_euler=h[1].to_track_quat('Z','Y').to_euler();o.scale=(.0019,.0017,.0007);o.data.materials.append(N.m)
+def visor(x,ctr,sd,fw,up,sx,sy):
+    V=[];F=[];n=36;m=8;c=x['c']
+    for i in range(n+1):
+        a=math.radians(-66+132*i/n);e=math.cos(a*90/66*.96)**.75 if abs(a)<math.radians(66) else 0;e=max(0,e)
+        for j in range(m+1):
+            t=j/m;rr=1.035;P_=ctr+sd*(math.sin(a)*(sx+.006)*rr)+fw*(math.cos(a)*(sy+.006)*rr+t*.080*e)+up*(-.004-.050*t*t*e-.020*(math.sin(a)**2)*t+.010);V.append(tuple(P_))
+    for i in range(n):
+        for j in range(m): F.append((i*(m+1)+j,i*(m+1)+j+1,(i+1)*(m+1)+j+1,(i+1)*(m+1)+j))
+    o=sc.obj('visor',V,F,sc.felt(tuple(v*.85 for v in c['hat'])),True);q=o.modifiers.new('so','SOLIDIFY');q.thickness=.0035;q.offset=0;q=o.modifiers.new('s','SUBSURF');q.levels=1;q.render_levels=1
+# ---------- майка и шорты
+def label(key,back):
+    from PIL import Image,ImageDraw,ImageFont
+    c=CH[key];fn='/home/claude/game/tex/%s_%d.png'%(key,back);S=1400;im=Image.new('L',(S,S),0);d=ImageDraw.Draw(im)
+    def put(t,cy,w,hm):
+        f=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf',400);f.set_variation_by_axes([850]);b=d.textbbox((0,0),t,font=f);k=min(w*S/(b[2]-b[0]),hm*S/(b[3]-b[1]))
+        f=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf',int(400*k));f.set_variation_by_axes([850]);b=d.textbbox((0,0),t,font=f);d.text((S/2-(b[0]+b[2])/2,cy*S-(b[1]+b[3])/2),t,font=f,fill=255)
+    nm='ПАША' if key=='pasha' else c['txt']
+    if back: put(nm,.30,.56,.11);put(c['num'],.60,.66,.36)
+    else: put(nm,.50,.56,.12)
+    im.save(fn);return fn
+def knit(key,c,nk,col,trim,prn=True):
+    N=sc.NT('knit');at=N.n('ShaderNodeAttribute',attribute_name='rest');cu=N.n('ShaderNodeAttribute',attribute_name='cut');p=N.n('ShaderNodeBsdfPrincipled');sx=N.n('ShaderNodeSeparateXYZ');N.l(at.outputs['Vector'],sx.inputs[0]);cf=cu.outputs['Fac']
+    x_,y_,z_=sx.outputs;ang=N.math('SINE',N.math('MULTIPLY',x_,2*math.pi/.0068));nz=N.noise(at.outputs['Vector'],55,5,.6)
+    cl=N.mix(N.math('MULTIPLY',nz,.35),col,tuple(v*.72 for v in col))
+    if prn:
+        fr=N.math('GREATER_THAN',y_,-.015);k=1/.36
+        for back in(0,1):
+            im=N.n('ShaderNodeTexImage');im.image=bpy.data.images.load(label(key,back),check_existing=True);im.image.colorspace_settings.name='Non-Color';im.extension='CLIP';cb=N.n('ShaderNodeCombineXYZ')
+            N.l(N.math('ADD',N.math('MULTIPLY',x_,k if back else -k),.5),cb.inputs[0]);N.l(N.math('ADD',N.math('MULTIPLY',N.math('SUBTRACT',z_,nk[2]-(.235 if back else .205)),k),.5),cb.inputs[1]);N.l(cb.outputs[0],im.inputs['Vector'])
+            f=N.math('MULTIPLY',im.outputs[0],N.math('SUBTRACT',1,fr) if back else fr);cl=N.mix(N.math('MULTIPLY',f,N.math('ADD',.80,N.math('MULTIPLY',nz,.25))),cl,trim)
+    cl=N.mix(N.math('LESS_THAN',cf,.0095),cl,trim)
+    N.l(cl,p.inputs['Base Color']);p.inputs['Roughness'].default_value=.9;p.inputs['Sheen Weight'].default_value=.25;p.inputs['Subsurface Weight'].default_value=.1;p.inputs['Subsurface Radius'].default_value=(.004,.003,.003)
+    N.l(N.bump(N.math('ADD',ang if prn else N.math('MULTIPLY',ang,.2),nz),.35,.0011),p.inputs['Normal'])
+    tr=N.n('ShaderNodeBsdfTransparent');ms=N.n('ShaderNodeMixShader');N.l(N.math('GREATER_THAN',cf,0.),ms.inputs[0]);N.l(tr.outputs[0],ms.inputs[1]);N.l(p.outputs[0],ms.inputs[2]);N.l(ms.outputs[0],N.out.inputs[0]);return N.m
+def wear(x,key):
+    c=x['c'];P=x['P'];jp=x['jp'];n=len(P);W=json.load(open(D+'rigs/default_weights.mhw'))['weights'];RV=x['RV'];rh=x['resth'];nk=np.array(x['restneck']);F=human.base()['f'];ux=set(x['used'].tolist())
+    g={k:np.zeros(n) for k in 'tahls'}
+    for k,pr in W.items():
+        t='s' if k.startswith('lowerleg') or 'foot' in k or 'toe' in k else 'l' if k.startswith('upperleg') else 'a' if any(q in k for q in('upperarm','lowerarm','wrist','finger','metacarpal')) else 'h' if any(q in k for q in('neck0','head','jaw','eye','oris','tongue','levator','special','temporal','risorius','orbic')) and 'neck01' not in k else 't'
+        for i,w in pr:g[t][i]+=w
+    S_=np.array(rh['upperarm01.R']);xs=abs(S_[0]);zs=S_[2];zA=zs-.105;pz=np.array(rh['pelvis.R'])[2];hipz=np.array(rh['upperleg01.R'])
+    kn={s:np.array(rh['lowerleg01.'+s]) for s in 'LR'};hp={s:np.array(rh['upperleg01.'+s]) for s in 'LR'}
+    def cutV(r):
+        X_,Y_,Z_=np.abs(r[:,0]),r[:,1],r[:,2];xa=.63*xs+.17*(1-_ss(zA-.015,zA+.075,Z_));fa=xa-X_
+        fr=_ss(-.01,.03,Y_);dep=.085+.070*fr;rx=.40*xs;zc=nk[2]+.02;q=np.sqrt((X_/rx)**2+(np.minimum(Z_-zc,0)/dep)**2);fs=(q-1)*rx*np.where(Z_>nk[2]-.06,1,1.3)
+        return np.minimum(fa,fs)
+    def cutS(r):
+        t=np.zeros(len(r))
+        for s in 'LR':
+            m=(r[:,0]<0)==(s=='L');d=kn[s]-hp[s];t[m]=((r[m]-hp[s])@d)/(d@d)
+        return np.minimum((.56-t)*.43,(pz+.105-r[:,2]))
+    def shell(nm,sel,cutf,off,it,fold,mat,hem=0):
+        fs=[f for f in F if all(sel[i] and i in ux for i in f)];us=np.unique(np.concatenate([np.array(f) for f in fs]));mp=-np.ones(n,int);mp[us]=np.arange(len(us))
+        me=bpy.data.meshes.new(nm);me.from_pydata(P[us].tolist(),[],[[int(mp[i]) for i in f] for f in fs]);me.update();ra=me.attributes.new('rest','FLOAT_VECTOR','POINT');ra.data.foreach_set('vector',RV[us].astype(np.float32).ravel());o=bpy.data.objects.new(nm,me);sc.S.collection.objects.link(o)
+        ed=np.array([e.vertices[:] for e in me.edges]);dgr=np.bincount(ed.ravel(),minlength=len(us)).astype(float);q0=P[us].copy();q=q0.copy()
+        from collections import Counter
+        bd=np.zeros(len(us),bool)
+        for (a,b),k in Counter(tuple(sorted(k)) for f in me.polygons for k in f.edge_keys).items():
+            if k==1: bd[a]=bd[b]=True
+        for _ in range(it):
+            ac=np.zeros_like(q);np.add.at(ac,ed[:,0],q[ed[:,1]]);np.add.at(ac,ed[:,1],q[ed[:,0]]);nq=q*.4+.6*ac/dgr[:,None];nq[bd]=q[bd];q=nq
+        for v,k in zip(me.vertices,q):v.co=k
+        me.update();no=np.array([v.normal[:] for v in me.vertices]);dp=((q0-q)*no).sum(1);q=q+no*np.maximum(dp,0)[:,None]
+        ho=np.zeros(len(us))
+        if hem: ho=hem*np.clip(1-cutf(RV[us])/.16,0,1)*(RV[us][:,2]<hipz[2])
+        q=q+no*(off+ho)[:,None]
+        for v,k in zip(me.vertices,q):v.co=k
+        m=o.modifiers.new('s','SUBSURF');m.levels=3;m.render_levels=3;m2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=m2
+        k=len(m2.vertices);rr=np.empty(k*3,np.float32);m2.attributes['rest'].data.foreach_get('vector',rr);rr=rr.reshape(-1,3).astype(float);ca=m2.attributes.new('cut','FLOAT','POINT');cv=cutf(rr);ca.data.foreach_set('value',cv.astype(np.float32));sd0=c['seed']*5.3
+        nn=[v.normal.copy() for v in m2.vertices]
+        for v,no_,rq,cq in zip(m2.vertices,nn,rr,cv):
+            rq=Vector(rq.tolist());low=max(0,min(1,(nk[2]-.22-rq.z)/.25));h=noise.noise(Vector((rq.x*9+rq.z*7*(1 if rq.x>0 else -1),rq.y*7,rq.z*(6+16*low)+sd0)));v.co=v.co+no_*((.40-abs(h))*2*fold*(.45+.9*low)*min(1,max(0,cq)/.03))
+        m2.update();m2.materials.append(mat)
+        for f in m2.polygons:f.use_smooth=True
+        so=o.modifiers.new('so','SOLIDIFY');so.thickness=.0022;so.offset=1;return o
+    tors=(g['h']<.5)&(g['s']<.5)&(g['a']<.62)&(g['l']<.75)&(RV[:,2]>pz-.03)&(cutV(RV)>-.05)
+    shell('robe',tors,cutV,.0045,3,.0042,knit(key,c,nk,c['robe'],c['trim']))
+    leg=(g['s']<.6)&(g['a']<.1)&(RV[:,2]<pz+.14)&(cutS(RV)>-.06)&((g['l']>.05)|(RV[:,2]>hipz[2]-.12))
+    shell('robe2',leg,cutS,.0095,7,.0050,knit(key,c,nk,c['shorts'],c['trim'],False),.012)
