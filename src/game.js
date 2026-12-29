@@ -18,7 +18,6 @@ const G=[
  {id:'kim',name:'Ким',trait:'Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['venik','soap','water'],need:8,skin:[.50,.28,.165],hi:['Поддай как следует!','Чего так холодно?']},
  {id:'pasha',name:'Паша3000',trait:'Не лей воду на робо-руку: коротнёт!',robot:true,order:['soap','venik','water'],need:6,skin:[.62,.38,.27],hi:['Руку не мочить!','Обновился до 3000.']},
  {id:'danila',name:'Данила',trait:'Спина широкая, работы много.',order:['soap','venik','water'],need:9,skin:[.63,.37,.25],hi:['Там есть где развернуться.','Три сильнее!']},
- {id:'danila2',name:'Данила II',trait:'Второй сезон. Сначала веник, потом всё остальное.',order:['venik','soap','venik','water'],need:5,skin:[.64,.38,.265],hi:['Всё чётко, всё по кайфу.','Я тоже Данила.']},
  {id:'kirill',name:'Кирилл',trait:'Крепкий. Веником бей от души.',order:['soap','venik','water'],need:12,skin:[.48,.27,.155],hi:['Бей, не стесняйся.','Это всё? Сильнее!']},
  {id:'tim',name:'Тимур',trait:'Торопится, терпение короткое. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:6,skin:[.63,.385,.27],hi:['Мужики, я на пять минут.','Чего там наверху?']},
 ];
@@ -175,7 +174,8 @@ async function swap(first){mode='swap';$('veil').classList.add('v');if(!first)sn
   await loadGuest(guest);step=0;hits=0;combo=0;pat=1;timeIn=0;cold=0;frost=0;seen=0;temp=clamp(temp,64,92);patMax=Math.max(24,48*Math.pow(.955,served))*(guest.fast?.78:1);tShown=-1;ringV=-1;has=1;
   $('plate').textContent=guest.name;$('cimg').src=A.g[guest.id].photo;$('cname').textContent=guest.name;$('ctrait').textContent=guest.trait;$('ctheme').textContent=theme.name;const co=$('corder');co.textContent=guest.order.map(k=>TOOLN[k].toLowerCase()).join(', ');
   $('card').classList.add('v');$('veil').classList.remove('v');preload(qGuests[gi]);await wait(first?2300:1900);$('card').classList.remove('v');await wait(260);
-  mode='play';setTool(guest.order[0]);drawSteps();ringV=-1;setRing(0);document.body.classList.add('playing');say(pick(guest.hi),2.2);chatT=rnd(6,10);
+  mode='play';setTool(guest.order[0]);drawSteps();ringV=-1;setRing(0);
+  const ag=A.g[guest.id];if(ag.photo2){[ag.photo,ag.photo2]=[ag.photo2,ag.photo];delete cache[guest.id];}document.body.classList.add('playing');say(pick(guest.hi),2.2);chatT=rnd(6,10);
   if(--prankIn<=0){prankIn=3+Math.floor(Math.random()*8);prankAt=rnd(5,9);}}
 let prankAt=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* МОСКОВСКИЙ ПРИКОЛ: гаснет свет, на гостя летит ведро ледяной воды, через 3 секунды всё возвращается */

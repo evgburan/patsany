@@ -1,8 +1,9 @@
 import base64,json,sys,os,subprocess,numpy as np
 G='/home/claude/game/';AS=G+'assets/';OLD='/tmp/claude-0/s/810164978498/scratchpad/'
 b=lambda p,m='image/webp':'data:%s;base64,'%m+base64.b64encode(open(p,'rb').read()).decode()
-ids='buran kim pasha danila danila2 kirill tim'.split()
+ids='buran kim pasha danila kirill tim'.split()
 A={'bg':{k:b(AS+f'bg_{k}.webp') for k in('lamp','win','fire','aux')},'g':{i:{k:b(AS+f'{i}_{k}.webp') for k in('lamp','win','fire','aux','mask','photo')} for i in ids},'foam':b(AS+'foam.webp'),'leaf':b(AS+'leaf.webp'),'tools':{'soap':b(AS+'mochalka.webp'),'venik':b(AS+'venik.webp'),'water':b(AS+'kovsh.webp')}}
+A['g']['danila']['photo2']=A['g']['danila']['photo'];A['g']['danila']['photo']=b(AS+'danila2_photo.webp')
 m=json.load(open(G+'meta.json'));p=[q[:2] for q in m['photo']]
 # гомография кадр -> фото
 M=[];Y=[]
