@@ -8,10 +8,10 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=mat2(1.6,1.2
 // v.y вверх, координаты кадра uv: (0,0) — левый верх
 const F_SCENE=`precision highp float;varying vec2 v;
 uniform vec4 uView;uniform float T;
-uniform sampler2D bL,bW,bF,bA,gL,gW,gF,gA,gM,uPaint,uFoam,uPhoto;
+uniform sampler2D bL,bW,bF,bA,gL,gW,gF,gA,gM,gK,uPaint,uFoam,uEx,uFx;
 uniform vec4 uReg;uniform vec3 cL,cW,cF;uniform float uHas,uBreath,uCold;
-uniform vec4 uHit;uniform vec3 uSkin;
-uniform mat3 uPH;uniform vec4 uWinR;uniform vec3 uS0,uS1,uTree;uniform vec4 uWth;uniform vec4 uDoor;uniform float uFire,uSteam,uHot;uniform vec3 uBurst;uniform float uExpo;
+uniform vec4 uHit;uniform vec3 uSkin,uRobe;uniform vec4 uFace;uniform vec3 uXp;uniform vec2 uSway,uSt;
+uniform vec4 uWinR;uniform vec3 uS0,uS1,uTree;uniform vec4 uWth;uniform vec4 uDoor;uniform float uFire,uSteam,uHot;uniform vec3 uBurst;uniform float uExpo;
 ${NZ}
 vec3 dec(vec3 c){return c*c;}
 vec3 tone(vec3 x){x*=uExpo;x=max(x,0.);return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -41,62 +41,67 @@ void main(){
   vec2 uv=vec2(uView.x+v.x*uView.z,uView.y+(1.-v.y)*uView.w);
   if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(0.);return;}
   // марево над каменкой
-  vec2 hs=uv-vec2(.185,.44);float hz=exp(-dot(hs*vec2(5.,3.),hs*vec2(5.,3.)))*step(uv.y,.52)*uHot;
+  vec2 hs=uv-uSt+vec2(0.,.05);float hz=exp(-dot(hs*vec2(5.,3.),hs*vec2(5.,3.)))*step(uv.y,uSt.y+.03)*uHot;
   uv+=(vec2(n2(vec2(uv.x*30.,uv.y*22.+T*2.4)),n2(vec2(uv.x*30.+7.,uv.y*22.+T*2.6)))-.5)*.0055*hz;
   vec3 L=dec(texture2D(bL,uv).rgb),W=dec(texture2D(bW,uv).rgb)*1.5,F=dec(texture2D(bF,uv).rgb)*4.;
   vec4 A=texture2D(bA,uv);float depth=A.b;
   vec2 r=(uv-uReg.xy)/uReg.zw;vec3 skinAdd=vec3(0.);float body=0.;vec4 P=vec4(0.);vec2 rn=vec2(0.);vec3 foamC=vec3(0.);float fc=0.,fe=0.;vec3 M=vec3(0.);
   float win=0.,door=0.;
+  float K=0.,sk=0.;
   if(uHas>0.&&r.x>0.&&r.x<1.&&r.y>0.&&r.y<1.){
-    vec2 e=smoothstep(vec2(0.),vec2(.05,.05),r)*smoothstep(vec2(0.),vec2(.05,.0001),1.-r);float w=e.x*e.y*uHas;
-    // дыхание и дрожь от удара
-    vec2 c0=vec2(.51,.52);float bz=exp(-dot((r-c0)*vec2(2.6,2.4),(r-c0)*vec2(2.6,2.4)));
-    vec2 rr=r-(r-c0)*bz*uBreath*.016-vec2(0.,-.004*uBreath*bz);
-    vec2 hd=r-uHit.xy;float hl=length(hd*vec2(.68,1.));rr+=normalize(hd+1e-4)*sin(hl*46.-uHit.z*34.)*exp(-hl*9.)*exp(-uHit.z*6.)*uHit.w*.011;
-    rr=mix(r,rr,w);
-    vec3 l=dec(texture2D(gL,rr).rgb),n=dec(texture2D(gW,rr).rgb)*1.5,f=dec(texture2D(gF,rr).rgb)*4.;vec4 a=texture2D(gA,rr);M=texture2D(gM,rr).rgb;P=texture2D(uPaint,rr);
-    L=mix(L,l,w);W=mix(W,n,w);F=mix(F,f,w);depth=mix(depth,a.b,w);rn=(a.rg*2.-1.)*w;body=M.g*w*(1.-M.b);M*=w;
-    if(P.r>.03){vec2 pxr=rr*vec2(799.,1166.);vec2 wq=pxr+18.*vec2(n2(pxr/60.),n2(pxr/60.+7.));vec3 f1=texture2D(uFoam,fract(wq/205.)).rgb;f1*=f1;float fv=P.r;
+    float w=smoothstep(0.,.05,r.y)*uHas;
+    // дыхание, качание головы, дрожь от удара
+    vec2 c0=vec2(.5,.72);float bz=exp(-dot((r-c0)*vec2(2.6,3.),(r-c0)*vec2(2.6,3.)));
+    vec2 hc=(uFace.xy+uFace.zw*vec2(.5,.45)-uReg.xy)/uReg.zw;vec2 hq=(r-hc)*vec2(5.2,4.6);hq.y*=hq.y<0.?.62:1.;float hb=exp(-dot(hq,hq));
+    vec2 rr=r-(r-c0)*bz*uBreath*.012-vec2(0.,-.003*uBreath*bz)-uSway*hb;
+    vec2 hd=r-uHit.xy;float hl=length(hd);rr+=normalize(hd+1e-4)*sin(hl*46.-uHit.z*34.)*exp(-hl*11.)*exp(-uHit.z*6.)*uHit.w*.008;
+    rr=clamp(mix(r,rr,w),.001,.999);
+    vec3 l=dec(texture2D(gL,rr).rgb),n=dec(texture2D(gW,rr).rgb)*1.5,f=dec(texture2D(gF,rr).rgb)*4.;vec4 a=texture2D(gA,rr);M=texture2D(gM,rr).rgb;P=texture2D(uPaint,rr);K=texture2D(gK,rr).r*w;
+    // мимика
+    vec2 fq=(uReg.xy+rr*uReg.zw-uFace.xy)/uFace.zw;
+    if(fq.x>0.&&fq.x<1.&&fq.y>0.&&fq.y<1.){vec2 fe2=smoothstep(vec2(0.),vec2(.13,.10),fq)*smoothstep(vec2(0.),vec2(.13,.07),1.-fq);float fw=fe2.x*fe2.y;vec2 cq=clamp(fq,.004,.996)/3.;
+      float bw=fw*uXp.z*smoothstep(.17,.25,fq.y)*smoothstep(.50,.42,fq.y);float ew=fw*uXp.y;
+      if(ew>.003){vec2 e0=cq+vec2(uXp.x/3.,0.);l=mix(l,dec(texture2D(uFx,e0).rgb),ew);n=mix(n,dec(texture2D(uFx,e0+vec2(0.,1./3.)).rgb)*1.5,ew);f=mix(f,dec(texture2D(uFx,e0+vec2(0.,2./3.)).rgb)*4.,ew);}
+      if(bw>.003){l=mix(l,dec(texture2D(uFx,cq).rgb),bw);n=mix(n,dec(texture2D(uFx,cq+vec2(0.,1./3.)).rgb)*1.5,bw);f=mix(f,dec(texture2D(uFx,cq+vec2(0.,2./3.)).rgb)*4.,bw);}}
+    l*=1.+.32*K;n*=1.+.25*K;L=mix(L,l,w);W=mix(W,n,w);F=mix(F,f,w);depth=mix(depth,.95,K);rn=(a.rg*2.-1.)*w;body=M.g*w*(1.-M.b);sk=smoothstep(.70,.90,M.r/max(M.g,.05));M*=w;
+    if(P.r>.03){vec2 pxr=rr*vec2(1080.,1183.);vec2 wq=pxr+18.*vec2(n2(pxr/60.),n2(pxr/60.+7.));vec3 f1=texture2D(uFoam,fract(wq/205.)).rgb;f1*=f1;float fv=P.r;
     vec2 lp=pxr/62.;float lump=n2(lp)*.65+n2(lp*2.1+3.)*.35,lx=n2(lp+vec2(.10,0.))*.65+n2(lp*2.1+3.+vec2(.21,0.))*.35-lump,ly=n2(lp+vec2(0.,.10))*.65+n2(lp*2.1+3.+vec2(0.,.21))*.35-lump;
-    float px=1./96.,py=1./140.;float gx=texture2D(uPaint,rr+vec2(px,0.)).r-texture2D(uPaint,rr-vec2(px,0.)).r,gy=texture2D(uPaint,rr+vec2(0.,py)).r-texture2D(uPaint,rr-vec2(0.,py)).r;
+    float px=1./120.,py=1./132.;float gx=texture2D(uPaint,rr+vec2(px,0.)).r-texture2D(uPaint,rr-vec2(px,0.)).r,gy=texture2D(uPaint,rr+vec2(0.,py)).r-texture2D(uPaint,rr-vec2(0.,py)).r;
     float th=fv*1.25+(lump-.5)*.40+(f1.g-.6)*.30;fc=smoothstep(.34,.48,th)*clamp(M.g*3.,0.,1.)*w;fe=smoothstep(.48,.95,th);
     foamC=mix(vec3(.50),vec3(1.06),f1)*(.84+.14*fe+clamp(-(lx+ly*1.9)*1.5,-.16,.14)+.20*clamp(-gx-gy*1.5,-1.,1.));}
   }
   float dn=0.;if(body>.01){vec2 du=vec2(uv.x+uv.y*.35,uv.y*1.5-uv.x*.3);dn=n2(du*vec2(230.,70.))*.45+n2(uv*vec2(420.,620.))*.30+fbm(uv*vec2(26.,38.))*.5;}
   vec3 mulc=vec3(1.);
   float dirt=smoothstep(.10,1.05,P.g*(.25+1.35*dn))*body;mulc*=mix(vec3(1.),vec3(.20,.185,.175),dirt*.88);
-  float red=P.a*body;mulc*=mix(vec3(1.),vec3(1.12,.60,.54),clamp(red,0.,1.)*.75);
-  mulc*=mix(vec3(1.),vec3(.80,.93,1.16),uCold*body);
-  vec3 irr=(L*cL+W*cW+F*cF)/uSkin;
+  float red=P.a*body*sk;mulc*=mix(vec3(1.),vec3(1.12,.60,.54),clamp(red,0.,1.)*.75);
+  mulc*=mix(vec3(1.),vec3(.80,.93,1.16),uCold*body);mulc*=mix(1.,.56,clamp(P.b,0.,1.)*body*(1.-sk));
+  vec3 irr=min((L*cL+W*cW+F*cF)/(mix(uRobe,uSkin,sk)+.03),vec3(1.9));
   vec3 col=L*cL*mulc+W*cW*mulc+F*cF*mulc;
   // мокрый блеск с каплями
-  float wet=clamp(P.b,0.,1.)*body*(1.-dirt*.7);
+  float wet=clamp(P.b,0.,1.)*body*sk*(1.-dirt*.7);
   if(wet>.01){vec2 g=uv*vec2(150.,225.);vec2 id=floor(g),u=fract(g)-.5;vec2 o=(vec2(h2(id),h2(id+5.))-.5)*.5;float rs=.10+.24*h2(id+11.);float d=length((u-o)*vec2(1.,.8));float k=smoothstep(rs,rs*.55,d)*step(.42,h2(id+2.));
     float st=smoothstep(.60,.72,n2(vec2(uv.x*95.,uv.y*7.-T*.10)));
-    vec3 N=normalize(vec3(rn+(u-o)*k*3.4+vec2((n2(uv*vec2(260.,40.))-.5)*st*1.4,0.),.62));
+    vec3 N=normalize(vec3(rn+(u-o)*k*3.4+vec2((n2(uv*vec2(260.,40.))-.5)*st*.8,0.),.62));
     float s1=pow(max(dot(N,normalize(vec3(.42,.62,.66))),0.),60.),s2=pow(max(dot(N,normalize(vec3(-.75,-.25,.55))),0.),30.),s3=pow(max(dot(N,normalize(vec3(.25,.85,.2))),0.),24.);
-    float br=.35+1.3*k+.5*st;col=mix(col,col*.80,wet*.8);
+    float br=.24+1.05*k+.22*st;col=mix(col,col*.80,wet*.8);
     col+=wet*br*(s1*cL*vec3(1.,.72,.45)*1.25+s2*cF*vec3(1.,.42,.12)*.9+s3*cW*.7);}
   col*=1.-.45*smoothstep(.0,.6,fc)*(1.-fc);vec3 ig=mix(irr,vec3(dot(irr,vec3(.33))),.38);col=mix(col,ig*foamC*.80+.012,fc*mix(.80,1.,fe));
-  // фото в раме
-  vec3 ph=uPH*vec3(uv,1.);vec2 pq=ph.xy/ph.z;
-  if(pq.x>0.&&pq.x<1.&&pq.y>0.&&pq.y<1.&&A.a>.5){vec3 pc=texture2D(uPhoto,pq).rgb;pc=pow(pc,vec3(2.2));vec3 ir=(L*cL+W*cW+F*cF)/.8;float lu=dot(ir,vec3(.33));ir=mix(ir,vec3(lu),.45);
-    vec2 ed=smoothstep(vec2(0.),vec2(.012),pq)*smoothstep(vec2(0.),vec2(.012),1.-pq);float gl=smoothstep(.10,.0,abs(pq.x+pq.y*.55-1.18))*.035;
-    col=pc*max(ir*1.55,vec3(.10))*mix(.35,1.,ed.x*ed.y)+gl*cW;}
   // окно и огонь (маски из рендера)
-  vec2 wq=(uv-uWinR.xy)/uWinR.zw;if(wq.x>-.02&&wq.x<1.02&&wq.y>-.02&&wq.y<1.02)col=mix(col,view(clamp(wq,0.,1.))*1.15,A.r);
-  vec2 dq=(uv-uDoor.xy)/uDoor.zw;if(dq.x>-.05&&dq.x<1.05&&dq.y>-.05&&dq.y<1.05){float occ=1.-step(A.b+.03,depth);col=mix(col,flame(dq,T)*uFire,A.g*occ);}
+  vec2 wq=(uv-uWinR.xy)/uWinR.zw;if(wq.x>-.02&&wq.x<1.02&&wq.y>-.02&&wq.y<1.02)col=mix(col,view(clamp(wq,0.,1.))*1.15,A.r*(1.-K));
+  vec2 dq=(uv-uDoor.xy)/uDoor.zw;if(dq.x>-.05&&dq.x<1.05&&dq.y>-.05&&dq.y<1.05)col=mix(col,flame(dq,T)*uFire,A.g*(1.-K));
   // угли в каменке
-  vec2 sq=uv-vec2(.185,.535);col+=vec3(1.7,.30,.03)*uHot*.22*exp(-dot(sq*vec2(14.,26.),sq*vec2(14.,26.)))*smoothstep(.45,.75,n2(uv*vec2(60.,80.)))*(.75+.25*sin(T*3.));
+  vec2 sq=uv-uSt-vec2(0.,.055);col+=vec3(1.7,.30,.03)*uHot*.22*exp(-dot(sq*vec2(14.,26.),sq*vec2(14.,26.)))*smoothstep(.45,.75,n2(uv*vec2(60.,80.)))*(.75+.25*sin(T*3.))*(1.-K);
+  // мужики на верхнем полке
+  vec4 X4=texture2D(uEx,v);X4.a*=1.-K;col=mix(col,X4.rgb*X4.rgb*1.6/max(texture2D(uEx,v).a,.02),X4.a);depth=mix(depth,.5,X4.a);
   // объёмный пар: ближе к камере — гуще
   float dz=1.-clamp(depth,0.,1.);vec2 sp=vec2(uv.x*2.2,uv.y*3.1);
   float s1=fbm(sp*1.3+vec2(T*.035,T*.085)),s2=fbm(sp*2.6+vec2(-T*.05+s1*1.4,T*.15));
   float dens=(smoothstep(.32,.85,s1*.62+s2*.5))*(.20+.95*dz)*uSteam*(1.15-.55*uv.y);
-  float bd=length((uv-vec2(.20,.42-.16*uBurst.y))*vec2(1.1,1.35));float bn=fbm(vec2(uv.x*7.,uv.y*9.+T*.9)+s2*2.);float bu=uBurst.x*exp(-bd*bd/(.022+.11*uBurst.y))*smoothstep(.22,.78,bn*.75+s2*.45);dens+=bu*1.5;
+  float bd=length((uv-uSt+vec2(0.,.02+.16*uBurst.y))*vec2(1.1,1.35));float bn=fbm(vec2(uv.x*7.,uv.y*9.+T*.9)+s2*2.);float bu=uBurst.x*exp(-bd*bd/(.022+.11*uBurst.y))*smoothstep(.22,.78,bn*.75+s2*.45);dens+=bu*1.5;
   dens=1.-exp(-dens*1.25);dens=min(dens,.88);
-  vec3 sc=cL*vec3(.42,.32,.22)*(.55+.55*exp(-length(uv-vec2(.39,.05))*2.6))+cW*.24*exp(-length((uv-vec2(.66,.30))*vec2(1.3,1.))*2.5)+cF*vec3(.95,.36,.09)*.75*exp(-length(uv-vec2(.19,.72))*3.4);
+  vec3 sc=cL*vec3(.42,.32,.22)*(.55+.55*exp(-length(uv-vec2(.355,.03))*2.6))+cW*.24*exp(-length((uv-vec2(.63,.22))*vec2(1.3,1.))*2.5)+cF*vec3(.95,.36,.09)*.75*exp(-length(uv-vec2(.15,.66))*3.4);
   // лучи из окна
-  vec2 sh=uv-vec2(.725,.16);float ang=atan(sh.x+.0001,sh.y);float ray=smoothstep(.42,.05,abs(ang+.50))*smoothstep(1.,.12,length(sh))*(.55+.7*n2(vec2(ang*24.,T*.12)))*step(0.,sh.y);
+  vec2 sh=uv-vec2(.627,.07);float ang=atan(sh.x+.0001,sh.y);float ray=smoothstep(.42,.05,abs(ang+.50))*smoothstep(1.,.12,length(sh))*(.55+.7*n2(vec2(ang*24.,T*.12)))*step(0.,sh.y);
   col+=cW*ray*.045*(.5+uSteam)*(.6+.8*s2);
   col=mix(col,sc,dens);
   col=tone(col);gl_FragColor=vec4(sqrt(col),1.);}`;
@@ -124,3 +129,13 @@ const F_SHD='precision highp float;varying vec2 v;uniform sampler2D t;uniform ve
 const V_PT='attribute vec4 a;uniform vec4 uView;uniform float uS;varying float k;void main(){gl_Position=vec4((a.x-uView.x)/uView.z*2.-1.,1.-(a.y-uView.y)/uView.w*2.,0.,1.);gl_PointSize=a.z*uS;k=a.w;}';
 const F_PT='precision highp float;varying float k;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;float h=(1.-d);gl_FragColor=vec4(h*h*k);}';
 const F_PTC='precision highp float;varying float k;uniform vec3 uCol;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;gl_FragColor=vec4(uCol*(1.-d)*k,(1.-d)*k*.2);}';
+
+// двое на заднем плане: 8 кадров по кругу + неподвижные ноги, тот же релайт
+const F_EX=`precision highp float;varying vec2 v;uniform vec4 uView;uniform sampler2D aL,aW,aF,aK,cL_,cW_,cF_,cK;uniform vec4 uRa,uRc;uniform vec2 uLg;uniform vec3 uFa,uFc,uL,uW,uF;
+vec3 lit(sampler2D l,sampler2D w,sampler2D f,vec2 q){vec3 a=texture2D(l,q).rgb,b=texture2D(w,q).rgb,c=texture2D(f,q).rgb;return a*a*uL+b*b*1.5*uW+c*c*4.*uF;}
+vec2 cell(vec2 q,float i){return (clamp(q,.003,.997)+vec2(mod(i,3.),floor(i/3.+.01)))/3.;}
+vec4 one(sampler2D l,sampler2D w,sampler2D f,sampler2D k,vec4 R,float leg,vec3 fr,vec2 uv){vec2 q=(uv-R.xy)/R.zw;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.+leg)return vec4(0.);
+  if(q.y>1.){vec2 c=cell(vec2(q.x,q.y-1.),8.);return vec4(lit(l,w,f,c),texture2D(k,c).r);}
+  vec2 a=cell(q,fr.x),b=cell(q,fr.y);return mix(vec4(lit(l,w,f,a),texture2D(k,a).r),vec4(lit(l,w,f,b),texture2D(k,b).r),fr.z);}
+void main(){vec2 uv=vec2(uView.x+v.x*uView.z,uView.y+(1.-v.y)*uView.w);vec4 A=one(aL,aW,aF,aK,uRa,uLg.x,uFa,uv),B=one(cL_,cW_,cF_,cK,uRc,uLg.y,uFc,uv);
+  vec3 c=A.rgb+B.rgb*(1.-A.a);gl_FragColor=vec4(sqrt(clamp(c/1.6,0.,1.)),1.-(1.-A.a)*(1.-B.a));}`;

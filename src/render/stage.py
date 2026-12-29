@@ -1,0 +1,140 @@
+"""Новая сцена: гость лицом к камере, двое на верхнем полке."""
+import sys,time,math,json,random;sys.path.insert(0,'/home/claude/game/render')
+import bpy,numpy as np,scene as sc,face,guest,human
+from mathutils import Vector,Matrix
+G='/home/claude/game/'
+SLOT={'A':(-.065,1.02),'B':(.445,1.03)}
+DZ=.30
+def room():
+    """та же баня, но печь приподнята на кирпич, рамы нет, окно между мужиками"""
+    sc.WIN=(.235,2.04,.34,.36);sc.STX,sc.STY=-.475,.86;sc.BX0=-.20
+    st=sc.stove
+    def stove():
+        b=set(sc.S.objects);st()
+        for o in set(sc.S.objects)-b:o.location.z+=DZ
+        BR=sc.NT('brick');tc=BR.n('ShaderNodeTexCoord');bt=BR.n('ShaderNodeTexBrick');bt.inputs['Scale'].default_value=1;bt.inputs['Brick Width'].default_value=.22;bt.inputs['Row Height'].default_value=.07;bt.inputs['Mortar Size'].default_value=.006
+        bt.inputs['Color1'].default_value=(.30,.095,.05,1);bt.inputs['Color2'].default_value=(.42,.15,.08,1);bt.inputs['Mortar'].default_value=(.30,.27,.23,1)
+        mp=BR.n('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(math.pi/2,0,0);BR.l(tc.outputs['Object'],mp.inputs['Vector']);BR.l(mp.outputs[0],bt.inputs['Vector'])
+        p=BR.n('ShaderNodeBsdfPrincipled');BR.l(bt.outputs[0],p.inputs['Base Color']);p.inputs['Roughness'].default_value=.9;BR.l(BR.bump(bt.outputs[1],-.6,.006),p.inputs['Normal']);BR.l(p.outputs[0],BR.out.inputs[0])
+        sc.rbox('br',(sc.STX,sc.STY+.02,.15),(.60,.50,.30),BR.m,.008)
+    sc.stove=stove;sc.frame=lambda:None;sc.room();sc.stove=st
+def lights():
+    # перенос ламп под новую камеру
+    def ls():
+        b=set(sc.S.objects);ols()
+        for o in set(sc.S.objects)-b:o.location.x-=.05;o.location.z-=.02
+    ols=sc.lampset;sc.lampset=ls;sc.lights();sc.lampset=ols
+    for o in sc.S.objects:
+        if o.type!='LIGHT':continue
+        if o.name.startswith('fire'):o.location.z+=DZ
+        if o.name.startswith('coal'):o.location.z+=DZ
+        if o.name.startswith('key'):
+            o.location=(.80,-1.62,2.35);o.rotation_euler=(Vector((0,-.1,1.25))-o.location).to_track_quat('-Z','Y').to_euler();o.data.energy=27;o.data.color=(1,.80,.60)
+        if o.name.startswith('win'):o.rotation_euler=(Vector((-.05,-.2,1.2))-o.location).to_track_quat('-Z','Y').to_euler()
+    # тёплый свет на мужиков сзади
+    sc.light('AREA','up',(-.55,-.30,2.55),(.2,1.0,1.65),13,(1,.78,.56),'lamp',.30)
+CAM=(0,-1.56,1.70)
+def camera(rx=1080,ry=1620,pct=100):
+    o=sc.camera(rx,ry,pct);c=o.data;o.location=CAM;o.rotation_euler=(math.radians(90-14.5),0,0);c.angle_y=math.radians(50);c.dof.focus_distance=1.25;c.dof.aperture_fstop=5.0;return o
+def corners():
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    bpy.context.view_layer.update();S=sc.S;q=lambda p:[round(v,5) for v in (lambda c:(c.x,1-c.y,c.z))(wc(S,S.camera,Vector(p)))]
+    a,b,ww,hh=sc.WIN;x,y=sc.STX,sc.STY;f=y-.22;WY=sc.WY
+    return dict(win=[q((a+i*ww/2,WY,b+j*hh/2)) for i,j in((-1,1),(1,1),(1,-1),(-1,-1))],door=[q((x+i*.15,f+.07,z+DZ)) for i,z in((-1,.65),(1,.65),(1,.33),(-1,.33))],
+      stones=q((x,y-.1,1.05+DZ)),coal=q((x,y-.15,.93+DZ)),lamp=q((-.25,1.43,2.18)),fire=q((x,y-.3,.49+DZ)))
+def L(a,b,t): return a+(b-a)*t
+def wave(i,n,ph=0): return .5-.5*math.cos(2*math.pi*(i/n+ph))
+def V(*a): return Vector(a)
+def thigh(s,t=.62,up=.115,out=.0):
+    sg=-1 if s=='L' else 1
+    return lambda A:A['hip'+s].lerp(A['knee'+s],t)+V(sg*out,0,up)
+def off(k,x,y,z): return lambda A:A[k]+V(x,y,z)
+def hd(x,y,z): return lambda A:A['head']+A['HR']@V(x,y,z)
+def mx(a,b,t): return lambda A:a(A).lerp(b(A),t)
+DOWN=(.8,-.35,-.55)
+def rest(s,curl=.25,t=.62): return (thigh(s,t),DOWN,0,curl)
+def act(key,i,n):
+    """поза, выражение, взгляд для кадра i из n (цикл)"""
+    u=i/(n-1);w=u;sp=face.sitpose  # кадры идут туда-обратно
+    def mixe(a,b,t): return [(k,v*(1-t)) for k,v in face.EXPR[a]]+[(k,v*t) for k,v in face.EXPR[b]]
+    if key=='buran': # пьёт чай
+        return face.reach(key,sp(lean=L(6,1,u),nod=L(-2,10,u),turn=6),{'L':rest('L'),'R':(mx(off('C',.10,.30,-.12),hd(.035,.185,-.045),u),(.85,-.1,-.5),-10,.72)}),mixe('n','shut',max(0,u-.55)*1.4),(-4,L(-6,4,u))
+    if key=='pasha': # хвастает рукой
+        return face.reach(key,sp(lean=2,tilt=L(-2,-6,u),nod=L(-6,2,u),turn=L(12,5,u)),{'L':(mx(off('C',-.17,.36,-.05),off('C',-.215,.28,.15),u),(.8,-.1,-.6),L(-40,30,w),L(.15,1,u)),'R':rest('R')}),mixe('n','laugh',.2+u*.6),(L(12,4,u),L(-8,0,u))
+    if key=='kirill': # бьёт себя веником по плечу
+        return face.reach(key,sp(lean=L(8,3,u),tilt=L(6,-2,u),turn=L(9,2,u)),{'L':rest('L'),'R':(mx(off('C',.215,.24,.06),off('C',.30,.30,.10),u),(.85,-.1,-.5),L(20,-10,u),.95)}),mixe('shut','n',u),(3,0)
+    if key=='kim': # рассказывает
+        k=[0,.8,.25,1,.15,.9,.3,.75][i%8]
+        return face.reach(key,sp(lean=L(4,8,w),tilt=L(4,-4,u),turn=L(6,20,w)),{'L':(mx(off('C',-.24,.36,-.16),off('C',-.34,.33,.05),u),(.8,-.2,-.6),L(60,100,w),.18),'R':(mx(off('C',.16,.36,-.20),off('C',.22,.38,-.08),w),(.8,-.2,-.6),70,.2)}),mixe('n','talk',k),(L(4,12,w),0)
+    if key=='danila': # ржёт и хлопает по колену
+        v=u;return face.reach(key,sp(lean=L(2,13,u),nod=L(8,-4,u),tilt=L(-4,5,w),turn=8),{'L':rest('L'),'R':(mx(thigh('R',.72,.12),off('C',.20,.40,-.18),v),DOWN,0,.12)}),mixe('n','laugh',.55+.45*w),(6,0)
+    if key=='tim': # вытирает лоб, глядит по сторонам
+        return face.reach(key,sp(lean=L(4,-1,u),nod=L(0,8,u),turn=L(-14,14,w)),{'L':(mx(off('C',-.22,.32,.02),hd(-.075,.135,.075),u),(.9,.1,-.35),L(20,60,u),.35),'R':rest('R')}),mixe('n','wow',u*.35),(L(-12,12,w),L(0,8,u))
+def prop(key,x):
+    """предмет в правой руке (модельные координаты до переноса)"""
+    M=x['M'];jp=x['jp']
+    def hand(s):
+        W=Vector(jp['wrist.'+s]);F=Vector(jp['finger3-1.'+s]);T=Vector(jp['finger1-2.'+s]);I=Vector(jp['finger2-1.'+s]);K=Vector(jp['finger5-1.'+s]);return W,F,T,I,K
+    if key=='buran':
+        W,F,T,I,K=hand('R');c=F+(F-W).normalized()*.03;N=sc.NT('mug');tc=N.n('ShaderNodeTexCoord');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.55,.05,.035,1);p.inputs['Roughness'].default_value=.18;p.inputs['Coat Weight'].default_value=.6;N.l(p.outputs[0],N.out.inputs[0])
+        TE=sc.NT('tea');q=TE.n('ShaderNodeBsdfPrincipled');q.inputs['Base Color'].default_value=(.12,.03,.006,1);q.inputs['Roughness'].default_value=.05;TE.l(q.outputs[0],TE.out.inputs[0])
+        hd=Vector(x['mid']);d=(hd-c);up=(Vector((0,0,1))+Vector((0,-1,0))*max(0,.55-d.length*2.2)).normalized();ax=up.to_track_quat('Z','Y').to_matrix().to_4x4();c=c+Vector((0,.012,.0))
+        o=sc.lathe('mug',[(0,-.045),(.036,-.045),(.040,-.040),(.042,.045),(.0385,.046),(.037,-.036),(0,-.038)],N.m,48);o.matrix_world=Matrix.Translation(c)@ax
+        t=sc.lathe('tea',[(0,.028),(.038,.028)],TE.m,48);t.matrix_world=Matrix.Translation(c)@ax
+        cu=bpy.data.curves.new('ear','CURVE');cu.dimensions='3D';cu.bevel_depth=.0055;s=cu.splines.new('POLY');s.points.add(14)
+        for k in range(15):
+            a=-math.pi/2+math.pi*k/14;s.points[k].co=(.040+.026*math.cos(a),0,.026*math.sin(a),1)
+        cu.materials.append(N.m);e=bpy.data.objects.new('ear',cu);sc.S.collection.objects.link(e);e.matrix_world=Matrix.Translation(c)@ax
+    if key=='kirill':
+        W,F,T,I,K=hand('R');gr=(F+(F-W).normalized()*.02);u=PH_[0];d=Vector((L(-.05,.42,u),L(-.62,.30,u),L(.62,.86,u))).normalized();MM=Matrix.Translation(gr+d*.075)@d.to_track_quat('Z','Y').to_matrix().to_4x4()@Matrix.Scale(.68,4);b=set(sc.S.objects);sc.venik(MM,3,300)
+def fist(p,s,k=1.):
+    for f in range(2,6):
+        for j,a in((1,52),(2,62),(3,40)):p[f'finger{f}-{j}.{s}']=[('CURL',a*k)]
+def person(key,expr,pose,at,seat,look=(0,0),lod=1.,yaw=0,held=False,fz=1.):
+    x,TW,b=face.build(key,expr,pose,at,seat,look,lod,yaw);x['ob'].name='body_'+key;r=face.robe(x,fz=fz);r.name='robe_'+key
+    if x['c'].get('robot'):
+        n=set(sc.S.objects);guest.robot(x['ob'],x['P'],x['RV'],x['used'],x['jp'])
+        for o in set(sc.S.objects)-n:
+            if o.data.materials and o.data.materials[0].name.startswith('led'):o.location.y+=.128
+    if held:prop(key,x)
+    x['TW']=TW
+    face.finish(x,TW,b);return x,TW
+def proxies(which='AB'):
+    for s in which:
+        c=face.CH['tim'];b=set(sc.S.objects);ob,jp,M,P,RV,used=human.make('px'+s,.2,.3,.1,[],face.sitpose(),sc.linen((.5,.48,.44)));pel=np.array(jp['pelvis.L']);nr=(abs(P[:,0])<.2)&(P[:,1]<pel[1]+.1)&(P[:,1]>pel[1]-.2)&np.isin(np.arange(len(P)),used)
+        ob.matrix_world=Matrix.Translation((*SLOT[s],.952-P[nr,2].min()-.02))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,-pel[1],0));ob.visible_camera=False
+def begin(spp,out,pct=100,reg=None):
+    sc.reset();sc.S=bpy.context.scene;sc.setup(spp,out,reg);room();lights();camera(pct=pct);sc.bucket(.50,-.22,.4525)
+def main(key,expr='n',**k): return person(key,expr,face.reach(key,face.sitpose(lean=0,nod=11),{'L':rest('L'),'R':rest('R')}),(0,-.20),.4525,(0,3),**k)
+PH_=[0]
+def extra(key,i,n,slot,**k):
+    PH_[0]=i/(n-1)
+    p,e,l=act(key,i,n);yaw={'A':.10,'B':-.22}[slot];return person(key,e,p,SLOT[slot],.952,l,yaw=yaw,held=True,**k)
+def wipe(keep):
+    for o in list(sc.S.objects):
+        if o not in keep: bpy.data.objects.remove(o,do_unlink=True)
+    for col in(bpy.data.meshes,bpy.data.curves,bpy.data.hair_curves,bpy.data.materials):
+        for d in list(col):
+            if d.users==0: col.remove(d)
+def png(out,exp=.4):
+    S=sc.S;S.render.filepath=out;S.cycles.use_denoising=True;S.render.image_settings.media_type='IMAGE';S.render.image_settings.file_format='PNG';S.view_settings.view_transform='AgX';S.view_settings.exposure=exp
+if __name__=='__main__' and sys.argv[1]=='test':
+    k,a,b=sys.argv[2:5];pct,spp=int(sys.argv[5]),int(sys.argv[6]);i=int(sys.argv[7]) if len(sys.argv)>7 else 0
+    begin(spp,'/tmp/st.png',pct);png('/tmp/st.png');main(k,lod=.5);extra(a,i,8,'A',lod=.35);extra(b,i,8,'B',lod=.35);bpy.ops.render.render(write_still=True)
+if __name__=='__main__' and sys.argv[1]=='sheet':
+    from PIL import Image
+    begin(8,'/tmp/x.png',32,(.18,.42,1,1));keep=set(sc.S.objects);ims=[]
+    for a,b in(('pasha','danila'),('kirill','tim')):
+        for i in(0,2,4,6):
+            png(f'/tmp/sh_{a}{i}.png');sc.S.render.use_crop_to_border=True;t=time.time();extra(a,i,8,'A',lod=.2,fz=.3);extra(b,i,8,'B',lod=.2,fz=.3);bpy.ops.render.render(write_still=True);ims.append(Image.open(f'/tmp/sh_{a}{i}.png').convert('RGB'));wipe(keep);print(a,i,time.time()-t,flush=True)
+    w,h=ims[0].size;im=Image.new('RGB',(w*4,h*2))
+    for q,x in enumerate(ims):im.paste(x,(q%4*w,q//4*h))
+    im.save(G+'cmp.png')
+if __name__=='__main__' and sys.argv[1]=='head':
+    from PIL import Image
+    begin(16,'/tmp/x.png',100,(.26,.38,.74,.74));keep=set(sc.S.objects);ims=[]
+    for k,e in [q.split(':') for q in sys.argv[2:]]:
+        png('/tmp/hd.png',.2);sc.S.render.use_crop_to_border=True;x,TW=main(k,e);bpy.ops.render.render(write_still=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
+    w,h=ims[0].size;im=Image.new('RGB',(w*len(ims),h))
+    for q,x in enumerate(ims):im.paste(x,(q*w,0))
+    im.save(G+'cmp.png')

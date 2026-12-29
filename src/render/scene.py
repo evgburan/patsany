@@ -219,6 +219,7 @@ def light(kind,name,loc,to,power,col,lg,size=.3,sy=None,spread=None):
 WIN=(.44,1.912,.36,.372) # cx,cz,w,h
 WY=1.56
 STX,STY=-.49,.80
+BX0=-.215
 def room():
     rnd=random.Random(4)
     LOG=wood('log',(.15,.068,.028),(.36,.195,.092),(.52,.325,.175),0,.6)
@@ -251,7 +252,7 @@ def room():
     pn=obj('pane',[(cx-w/2,WY+.0,cz-h/2),(cx+w/2,WY+.0,cz-h/2),(cx+w/2,WY+.0,cz+h/2),(cx-w/2,WY+.0,cz+h/2)],[(0,1,2,3)],emis('pane',(1,1,1),1));pn.lightgroup='mask'
     pn.visible_diffuse=False;pn.visible_glossy=False;pn.visible_transmission=False;pn.visible_shadow=False
     # верхний полок
-    x0=-.215
+    x0=BX0
     for i in range(6): rbox('ub',((x0+1.3)/2,.56+i*.165+.08,.93+rnd.uniform(-.002,.002)),(1.3-x0,.150,.042),BEN,.007)
     rbox('ub2',((x0+1.3)/2,.55,.875),(1.3-x0,.045,.07),BEN)
     for i in range(4): rbox('uf',((x0+1.3)/2,.60,.80-i*.115),(1.3-x0,.022,.103),BENY,.004)
@@ -357,7 +358,7 @@ def lampset():
     for i in range(7):
         a=math.pi+math.pi*i/6;rbox('ca',(cx+math.cos(a)*.115,cy+.08+math.sin(a)*.115,cz),(.21,.021,.010),W,.003).rotation_euler=(0,math.pi/2,0)
     for z in(cz-.11,cz+.11): rbox('ct',(cx,cy+.03,z),(.25,.13,.014),W,.004)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=.042,location=(cx,cy+.05,cz));b=bpy.context.object;b.scale=(1,1,1.25);b.data.materials.append(emis('bulb',(1,.62,.28),55));b.lightgroup='lamp'
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=.042,location=(cx,cy+.05,cz));b=bpy.context.object;b.scale=(1,1,1.25);b.data.materials.append(emis('bulb',(1,.66,.34),50));b.lightgroup='lamp'
     for p in b.data.polygons:p.use_smooth=True
 def lights():
     lampset()

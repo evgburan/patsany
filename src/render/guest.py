@@ -25,6 +25,7 @@ def pose(c):
         p['upperarm01.'+s]=[(Y,sg*17),(X,34+L*.7)]
         p['lowerarm01.'+s]=[(X,14),(Z,sg*30)]
     return p
+CAMLOCAL=None;HATSET=None
 SEAT=.4525
 def build(key):
     c=CH[key];mat=sc.skin(c['tone'],c['red'],c['seed']);ob,jp,M,P,V,used=human.make(key,c['m'],c['w'],c['h'],c['ex'],pose(c),mat)
@@ -88,9 +89,10 @@ def hat(c,ob,co,off,jw,M,bvh):
     # ось головы
     R=M['head'].to_3x3();up=(R@Vector((0,0,1))).normalized();fw=(R@Vector((0,1,0)));hd=jw['head']
     w=np.array([[*(Vector(p)+off)] for p in co]);rel=(w-np.array(hd));h=rel@np.array(up);top=h[(np.linalg.norm(rel,axis=1)<.32)].max()
-    cz=top-.112;near=(abs(h-cz)<.008)&(np.linalg.norm(rel,axis=1)<.32);sl=w[near];ctr=Vector(sl.mean(0));
+    cz=top-.112;near=(abs(h-cz)<.008)&(np.linalg.norm(rel,axis=1)<.32);sl=w[near] if near.any() else w[:4];ctr=Vector(sl.mean(0));
     side=fw.cross(up).normalized();fw=up.cross(side)
     sx=np.abs((sl-np.array(ctr))@np.array(side)).max();sy=np.abs((sl-np.array(ctr))@np.array(fw)).max()
+    if HATSET is not None: ctr,side,fw,up,sx,sy=HATSET
     pr=hatprof(c['hatk']);sd=c['seed']
     # сгладить профиль
     pts=[]
@@ -99,6 +101,7 @@ def hat(c,ob,co,off,jw,M,bvh):
             t=k/5;p0=pr[max(0,i-1)];p1=pr[i];p2=pr[i+1];p3=pr[min(len(pr)-1,i+2)]
             pts.append(tuple(.5*((2*p1[q])+(-p0[q]+p2[q])*t+(2*p0[q]-5*p1[q]+4*p2[q]-p3[q])*t*t+(-p0[q]+3*p1[q]-3*p2[q]+p3[q])*t**3) for q in(0,1)))
     pts.append(pr[-1])
+    if HATSET is not None: pts=[(q[0],q[1]*(.80 if q[1]>.03 else 1)+(.006 if q[1]>.03 else 0)) for q in pts]
     MT=Matrix((( *side,),( *fw,),( *up,))).transposed().to_4x4();MT.translation=ctr+up*.010
     def fn(p,a,t):
         r=max(0.001,math.hypot(p[0],p[1]));n1=noise.noise(Vector((math.cos(a)*1.6,math.sin(a)*1.6,p[2]*14+sd*3)));n2=noise.noise(Vector((math.cos(a)*5,math.sin(a)*5,p[2]*40+sd)))
@@ -124,7 +127,7 @@ def hat(c,ob,co,off,jw,M,bvh):
     xs=[v.co.x for v in bm.verts];ww=max(xs)-min(xs);mx=(max(xs)+min(xs))/2;lim=sx*1.28;k0=min(1,lim/ww)
     for v in bm.verts: v.co.x=(v.co.x-mx)*k0;v.co.y*=max(k0,.8)
     z0={'kolpak':.055,'budenovka':.045,'panama':.058,'ushanka':-.014}[c['hatk']];inv=MT.inverted();ok=True
-    hb=BVHTree.FromObject(h,dg);cl=inv@Vector((0,-2.05,1.5));a0=math.atan2(cl.y,cl.x)
+    hb=BVHTree.FromObject(h,dg);cl=inv@(CAMLOCAL if CAMLOCAL is not None else Vector((0,-2.05,1.5)));a0=math.atan2(cl.y,cl.x)
     for v in bm.verts:
         a=a0+v.co.x/(sx*1.02);o=Vector((math.cos(a)*.5,math.sin(a)*.5,z0+v.co.y));d=Vector((-math.cos(a),-math.sin(a),0));hit=hb.ray_cast(o,d)
         v.co=(hit[0]-d*.0022) if hit[0] else o*.2
