@@ -57,7 +57,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 @keyframes need{50%{transform:translateY(-5px)}}.shake{animation:shk .35s!important}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #toast{position:absolute;left:12px;bottom:calc(172px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:9px;max-width:78%;background:var(--steam);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:26px;padding:4px 15px 4px 4px;opacity:0;transform:translateX(-16px);transition:.25s}
 #toast.v{opacity:1;transform:none}#toast img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 25%}#toname{display:block;font-size:12px;color:var(--dim)}#totxt{font-size:15px;font-weight:500;line-height:1.2}
-.pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:20px;white-space:nowrap;text-shadow:0 2px 10px #000,0 0 3px #000;animation:pop 1.1s ease-out forwards}.pop.gold{color:var(--amber)}.pop.dim{color:var(--dim);font-size:16px}.pop.big{font:400 40px/1 Oran,serif}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:20px;white-space:nowrap;text-shadow:0 2px 10px #000,0 0 3px #000;animation:pop 1.1s ease-out forwards}.pop.gold{color:var(--amber)}.pop.dim{color:var(--dim);font-size:16px}.pop.big{font:400 40px/1 Oran,serif}.pop.pah{font-weight:800;font-size:24px;color:#fff3dc;animation:pah .5s ease-out forwards}
+@keyframes pah{0%{opacity:0;transform:translate(-50%,-40%) scale(.5) rotate(-9deg)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15) rotate(-6deg)}100%{opacity:0;transform:translate(-50%,-130%) scale(.95) rotate(5deg)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}18%{opacity:1;transform:translate(-50%,-60%)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
 #beat{position:absolute;left:0;top:0;opacity:0}#beat.v{opacity:1}#beat:before,#beatr{content:'';position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:2px solid #fbeedbb0}#beatr{border:3px solid var(--amber)}
 #veil{position:absolute;inset:0;opacity:0;transition:opacity .45s;background:radial-gradient(ellipse at 40% 60%,#f3e6d6f7,#c9ae92f7 60%,#7c5b41f7)}#veil.v{opacity:1}
@@ -319,12 +320,12 @@ const DEV=location.hash.indexOf('dev')>=0;
 
 /* ============ гости ============ */
 const G=[
- {id:'buran',name:'Буран',trait:'Хозяин бани. Очки за него двойные.',x2:true,order:['soap','venik','water'],need:6,skin:[0.6,0.36,0.25],robe:[0.52,0.1,0.06],hi:['Парьтесь, пацаны!','Ну что, мужики, начнём?']},
- {id:'kim',name:'Ким',trait:'Товарищ Ким. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:7,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Товарищи, начинаем.','Поддай как следует!']},
- {id:'pasha',name:'Паша3000',trait:'Железный человек, частично. Руку не мочить: коротнёт!',robot:true,order:['soap','venik','water'],need:6,skin:[0.64,0.41,0.3],robe:[0.62,0.43,0.1],hi:['Руку не мочить!','Обновился до 3000.']},
- {id:'danila',name:'Данила',trait:'Мысленно в Дублине. Размах большой, работы много.',order:['soap','venik','water'],need:8,skin:[0.66,0.41,0.3],robe:[0.38,0.6,0.62],hi:['Тёмного нет? Тогда пару.','Там есть где развернуться.']},
- {id:'kirill',name:'Кирилл',trait:'Самый компанейский. Любит, чтоб от души.',order:['soap','venik','water'],need:8,skin:[0.425,0.232,0.132],robe:[0.76,0.72,0.63],hi:['Здорово, пацаны!','О, вся банда тут!']},
- {id:'tim',name:'Тимур',trait:'Торопится, колено бережёт. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:6,skin:[0.64,0.4,0.285],robe:[0.14,0.38,0.2],hi:['Салам, мужики! Я на пять минут.','На колено не лить!']},
+ {id:'buran',name:'Буран',trait:'Хозяин бани. Очки за него двойные.',x2:true,order:['soap','venik','water'],need:16,skin:[0.6,0.36,0.25],robe:[0.52,0.1,0.06],hi:['Парьтесь, пацаны!','Ну что, мужики, начнём?']},
+ {id:'kim',name:'Ким',trait:'Товарищ Ким. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:18,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Товарищи, начинаем.','Поддай как следует!']},
+ {id:'pasha',name:'Паша3000',trait:'Железный человек, частично. Руку не мочить: коротнёт!',robot:true,order:['soap','venik','water'],need:16,skin:[0.64,0.41,0.3],robe:[0.62,0.43,0.1],hi:['Руку не мочить!','Обновился до 3000.']},
+ {id:'danila',name:'Данила',trait:'Мысленно в Дублине. Размах большой, работы много.',order:['soap','venik','water'],need:20,skin:[0.66,0.41,0.3],robe:[0.38,0.6,0.62],hi:['Тёмного нет? Тогда пару.','Там есть где развернуться.']},
+ {id:'kirill',name:'Кирилл',trait:'Самый компанейский. Любит, чтоб от души.',order:['soap','venik','water'],need:20,skin:[0.425,0.232,0.132],robe:[0.76,0.72,0.63],hi:['Здорово, пацаны!','О, вся банда тут!']},
+ {id:'tim',name:'Тимур',trait:'Торопится, колено бережёт. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:16,skin:[0.64,0.4,0.285],robe:[0.14,0.38,0.2],hi:['Салам, мужики! Я на пять минут.','На колено не лить!']},
 ];
 const IVAN={id:'ivan',name:'Иван'};
 // у каждого свой характер: хлёстко, жарко, холодно, конец, ушёл, в лёд, сзади
@@ -420,7 +421,7 @@ let noiseB;const loops={};
 function loop(ty,fr,qq){const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const f=ac.createBiquadFilter();f.type=ty;f.frequency.value=fr;f.Q.value=qq;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);g.connect(rev);s.start();return{f,g};}
 function burst(o){if(!ac||muted)return;const T=ac.currentTime+(o.at||0),s=ac.createBufferSource();s.buffer=noiseB;const f=ac.createBiquadFilter();f.type=o.ty||'bandpass';f.frequency.setValueAtTime(o.f,T);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,T+o.d);f.Q.value=o.q||.8;const g=ac.createGain();g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(o.v,T+(o.a||.004));g.gain.exponentialRampToValueAtTime(.0001,T+o.d);s.connect(f);f.connect(g);g.connect(master);g.connect(rev);s.start(T,Math.random());s.stop(T+o.d+.05);}
 function tone(f,f2,d,v,ty,at){if(!ac||muted)return;const T=ac.currentTime+(at||0),o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,T);o.frequency.exponentialRampToValueAtTime(f2,T+d);g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(v,T+.008);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(g);g.connect(master);g.connect(rev);o.start(T);o.stop(T+d+.05);}
-const snd={slap(p){burst({f:2300,f2:700,d:.13,v:.55*p,q:.6});burst({f:5200,d:.20,v:.20*p,ty:'highpass',at:.01});tone(170,70,.10,.35*p);for(let i=0;i<4;i++)burst({f:rnd(3000,7000),d:.04,v:.06,at:.03+i*.03});},
+const snd={slap(p){const m=rnd(.82,1.22);burst({f:2300*m,f2:700*m,d:.11,v:.55*p,q:.6});burst({f:5200*m,d:.13,v:.18*p,ty:'highpass',at:.01});tone(170*m,70,.09,.35*p);for(let i=0;i<2;i++)burst({f:rnd(3000,7000),d:.04,v:.06,at:.03+i*.03});},
   hiss(){burst({f:5200,f2:2200,d:2.2,v:.34,ty:'highpass',a:.05});burst({f:900,f2:300,d:.9,v:.25,q:.4,a:.03});for(let i=0;i<9;i++)tone(rnd(300,700),rnd(120,260),.05,.05,'sine',.05+i*rnd(.04,.12));},
   splash(){burst({f:1300,f2:420,d:.7,v:.5,q:.4,a:.01});burst({f:4200,d:.5,v:.16,ty:'highpass',a:.02});},
   drop(){tone(rnd(700,1300),rnd(1500,2400),.05,.05);},ok(){[392,523,659,784].forEach((f,i)=>tone(f,f*1.003,.42,.10,'triangle',i*.075));},perfect(){tone(880,1320,.14,.09,'triangle');},
@@ -522,20 +523,22 @@ function onBack(u,v){const c=cell(u,v);return c>=0&&mS[c]>120;}
 let wrongT=0;function wrong(){if(wrongT>0||!curStep())return;wrongT=1.6;fev(-.10);say({soap:'Сначала мочалкой!',venik:'Веником давай!',water:'Ополосни уже!'}[curStep()],1.6);const b=btn[curStep()];b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
 let stT=0;function splashStones(){if(stT>0||mode!=='play'||prank)return;stT=.75;temp=Math.min(122,temp+15);if(ask&&ask.ty==='heat')askEnd(true);burstA=1;burstT=0;snd.hiss();vib(18);const s=META.stones;for(let i=0;i<46;i++)water.push({x:s[0]+rnd(-.05,.09),y:s[1]-rnd(.10,.17),vx:rnd(-.05,.05),vy:rnd(.1,.4),r:rnd(.008,.017),l:rnd(.16,.30),k:0});
   if(temp>(guest.hiT||98)+6)say(pick(['Уши горят!','Дышать нечем!','Ты хоть бы плюнул!']),1.8);else if(Math.random()<.35)say(pick(['Во-о-от!','Напержено как-то…','Хорошо пошла!']),1.6);}
-let pend=null;const RING=.84;function swing(){if(venSw<.24)return;venSw=0;pend=[ptr.x,ptr.y,Math.min(ring,RING-ring)/RING];}
-function strike(x,y,ph){if(mode!=='play')return;const A2=aim(x,y),on=!!A2;if(on){x=A2[0];y=A2[1];}const perf=ph<.11,good=ph<.25;snd.slap(on?(perf?1:.75):.35);
+let pend=null;/* веник: частая дробь. Темп задаёт сам игрок: чем плотнее удары, тем длиннее серия */
+const RING=.34;let venA=0;function swing(){if(venSw<.11)return;const iv=venSw;venSw=0;venA=rnd(-.30,.22);pend=[ptr.x,ptr.y,iv];}
+function strike(x,y,ph){if(mode!=='play')return;const A2=aim(x,y),on=!!A2;if(on){x=A2[0];y=A2[1];}const perf=ph<.44,good=ph<.64;snd.slap(on?(perf?1:.75):.35);
   if(!on){pop('мимо',x,y,'dim');combo=0;return;}
-  const r=inReg(x,y);hit.x=r[0];hit.y=r[1];hit.t=0;hit.p=perf?1:.7;cam.vy+=.16;cam.vx+=rnd(-.10,.10);face.sx=clamp((.5-x)*.10,-.010,.010)+rnd(-.003,.003);face.sy=.006;vib(perf?[22]:[10]);
-  for(let i=0;i<5;i++)stamp(x+rnd(-.05,.05),y+rnd(-.03,.03),rnd(.06,.10),(c,k)=>{if(mB[c]>200)red[c]=Math.min(1,red[c]+k*(perf?.20:.13));foam[c]*=1-.35*k;});
-  for(let i=0;i<(perf?9:5);i++)flyL.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.35,.35),vy:rnd(-.5,.05),a:rnd(0,6),va:rnd(-7,7),s:rnd(.017,.028),l:rnd(.7,1.4),i:Math.floor(Math.random()*4)});
-  for(let i=0;i<(perf?3:2);i++){const lx=x+rnd(-.07,.07),ly=y+rnd(-.05,.05);if(onBack(lx,ly)&&leaves.length<44)leaves.push({x:lx,y:ly,a:rnd(0,6.3),s:rnd(.018,.028),i:Math.floor(Math.random()*4),v:0,o:1});}
-  for(let i=0;i<10;i++)water.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.4,.4),vy:rnd(-.5,.1),r:rnd(.003,.007),l:rnd(.3,.6),k:0});
+  const r=inReg(x,y);hit.x=r[0];hit.y=r[1];hit.t=0;hit.p=perf?1:.7;cam.vy+=.11;cam.vx+=rnd(-.08,.08);face.sx=clamp((.5-x)*.10,-.010,.010)+rnd(-.003,.003);face.sy=.005;vib(perf?14:9);
+  for(let i=0;i<5;i++)stamp(x+rnd(-.05,.05),y+rnd(-.03,.03),rnd(.06,.10),(c,k)=>{if(mB[c]>200)red[c]=Math.min(1,red[c]+k*(perf?.085:.07));foam[c]*=1-.16*k;});
+  for(let i=0;i<(perf?4:3);i++)flyL.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.35,.35),vy:rnd(-.5,.05),a:rnd(0,6),va:rnd(-7,7),s:rnd(.017,.028),l:rnd(.7,1.4),i:Math.floor(Math.random()*4)});
+  if(Math.random()<.7){const lx=x+rnd(-.07,.07),ly=y+rnd(-.05,.05);if(onBack(lx,ly)&&leaves.length<44)leaves.push({x:lx,y:ly,a:rnd(0,6.3),s:rnd(.018,.028),i:Math.floor(Math.random()*4),v:0,o:1});}
+  for(let i=0;i<5;i++)water.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.4,.4),vy:rnd(-.5,.1),r:rnd(.003,.007),l:rnd(.3,.6),k:0});
   if(curStep()!=='venik'){wrong();return;}
-  if(perf){hits+=heatT>0?1.5:1;combo++;fev(.11+.02*Math.min(combo,5));snd.perfect();if(combo===2||combo===5)say(pick(TALK[guest.id].hit),1.5);if(combo>1){party=Math.max(party,1.8);exFast.A=exFast.B=1.6;}pop(combo>1?'Хлёстко ×'+combo:'Хлёстко!',x,y-.05,'gold');add(20+combo*5);}else if(good){hits+=.7;combo=0;fev(.05);pop('Норм',x,y-.05);add(8);}else{hits+=.35;combo=0;fev(-.08);pop('Не в такт',x,y-.05,'dim');}
+  combo=ph<.64?combo+1:1;hits+=(perf?1:good?.8:.6)*(heatT>0?1.5:1);fev(perf?.036+.004*Math.min(combo,8):.012);add(perf?8+Math.min(combo,14):6);
+  if(combo%6===0){snd.perfect();party=Math.max(party,1.8);exFast.A=exFast.B=1.6;pop('Хлёстко ×'+combo,.5,.40,'gold');if(combo%12===6)say(pick(TALK[guest.id].hit),1.4);}else pop(pick(['пах!','пах!','хлысь!','шлёп!']),x+rnd(-.07,.07),y-.05+rnd(-.02,.02),'pah');
   if(hits>=guest.need)nextStep();}
 function add(n){score+=n*(heatT>0?2:1)*(guest&&guest.x2?2:1)*(guest&&inZone()?1.5:1);$('score').textContent=fmt(score);}
 function nextStep(){if(stepDone>0)return;add(60);stepDone=.7;snd.ok();step++;hits=0;combo=0;pop('Готово',.5,.44,'big');
-  if(step>=guest.order.length){finish();return;}drawSteps();ringV=-1;const ns_=guest.sides[step],tn=ns_!==side;if(tn){$('veil').classList.add('v');stepDone=1.05;}setTimeout(()=>{if(tn){turnTo(ns_);$('veil').classList.remove('v');}if(mode==='play'){setTool(guest.order[step]);say(tn?{soap:'Повернулся. Три!',venik:ns_==='b'?'По спине давай!':'Теперь спереди!',water:'Разворот! Окати-ка!'}[guest.order[step]]:{soap:'Теперь потри как следует.',venik:'Давай веником!',water:'Окати-ка!'}[guest.order[step]],1.8);}},tn?480:420);}
+  if(step>=guest.order.length){finish();return;}drawSteps();ringV=-1;const ns_=guest.sides[step],tn=ns_!==side;if(tn){$('veil').classList.add('v');stepDone=1.05;}setTimeout(()=>{if(tn){turnTo(ns_);$('veil').classList.remove('v');}if(mode==='play'){setTool(guest.order[step]);say(tn?{soap:'Повернулся. Три!',venik:ns_==='b'?'По спине! Чаще!':'Теперь спереди! Чаще!',water:'Разворот! Окати-ка!'}[guest.order[step]]:{soap:'Теперь потри как следует.',venik:'Веником! Чаще, чаще!',water:'Окати-ка!'}[guest.order[step]],1.8);}},tn?480:420);}
 function finish(){if(mode!=='play')return;mode='out';const b=Math.round(pat*200*(guest.tip||1));add(100+b);const gr=pat>.62?['Мастер пара!',150]:pat>.32?['Чисто сработано',60]:null;if(gr){add(gr[1]);setTimeout(()=>pop(gr[0]+' +'+gr[1],.5,.53,'gold'),420);}served++;hud();if(!snd.voice())snd.ok();vib([15,50,15]);party=2.4;say(pick([...TALK[guest.id].end,...TALK[guest.id].end,'Как заново родился!','Никому не расскажем.']),2.2);
   pop('С лёгким паром!',.5,.44,'big gold');burstA=1.15;burstT=0;setTimeout(()=>served%4===2?rest():swap(false),1250);}
 function leave(){if(mode!=='play')return;mode='out';lives--;hud();snd.bad();snd.door();say(pick([...TALK[guest.id].go,'Недомыли!']),2);pop('Ушёл недомытым',.5,.44,'big dim');setTimeout(()=>lives<=0?over():swap(false),1300);}
@@ -635,7 +638,7 @@ function mimic(dt){let i=0,w=0;const nearF=ptr.d&&Math.hypot(ptr.x-.5,(ptr.y-.55
   if(i!==face.i){face.w-=dt*14;if(face.w<=0){face.w=0;face.i=i;}}else face.w+=clamp(w-face.w,-dt*(i===2?9:7),dt*(i===2?9:16));
   talkT-=dt;face.bt-=dt;if(face.bt<0){face.bt=Math.random()<.18?.32:rnd(1.8,4.8);face.bb=.17;}face.bb=Math.max(0,(face.bb||0)-dt);face.b=face.i===0&&face.w>.5?0:Math.sin(Math.PI*clamp(face.bb/.17,0,1));face.b=side==='b'?0:Math.min(1,face.b*1.5);
   face.sx*=1-dt*5;face.sy*=1-dt*5;pokeT-=dt;for(const k of['A','B']){const e=exT[k];if(!e)continue;exFast[k]=Math.max(0,exFast[k]-dt);exP[k]=(exP[k]+dt/PER[e.id]*(exFast[k]>0?1.8:1))%1;}}
-function step1(dt){if(mode!=='load'){exA=clamp(exA+(showUp?dt*3.2:0),0,1);if(guest&&showUp)has=Math.min(1,has+dt*3.2);}if(mode==='rest'){T+=dt;restTick(dt);return;}T+=dt;camTick(dt);mimic(dt);bearTick(dt);gagTick(dt);askTick(dt);fevTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.07){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
+function step1(dt){if(mode!=='load'){exA=clamp(exA+(showUp?dt*3.2:0),0,1);if(guest&&showUp)has=Math.min(1,has+dt*3.2);}if(mode==='rest'){T+=dt;restTick(dt);return;}T+=dt;camTick(dt);mimic(dt);bearTick(dt);gagTick(dt);askTick(dt);fevTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.045){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
   cracT-=dt;if(cracT<0){cracT=rnd(.05,.7);snd.crack();}
   if(bubT>0&&(bubT-=dt)<=0)$('bub').classList.remove('v');if(toT>0&&(toT-=dt)<=0)$('toast').classList.remove('v');
   const play=mode==='play';temp=Math.max(42,temp-dt*(play?1.55:.3)*(1+served*.02));hot=lerp(hot,clamp((temp-45)/60,0,1),dt*1.5);steam=lerp(steam,clamp((temp-50)/75,.10,.95)*.72+burstA*.25,dt*.8);
@@ -687,9 +690,9 @@ function draw(dt){for(let i=0;i<3;i++){cur.L[i]=lerp(cur.L[i],theme.L[i],dt*3);c
 function moveTool(dt){let tx=ptr.x,ty=ptr.y;if(!ptr.on){tx=.79;ty=.73;}const k=1-Math.pow(.0000005,dt);tp.x=lerp(tp.x,tx,k);tp.y=lerp(tp.y,ty,k);tp.r=lerp(tp.r||0,tool==='water'&&ptr.d&&ladle>0?1:0,1-Math.pow(.0005,dt));}
 function drawTool(dt,li){let a=0,s=.09,t=tex[tool];let ox=0,oy=0,lift=.012;
   if(tool==='soap'){s=.082;a=Math.sin(tp.x*14)*.35+Math.sin(tp.y*17)*.25;lift=ptr.d?.004:.018;}
-  else if(tool==='venik'){s=.190;li=[li[0]*1.45,li[1]*1.45,li[2]*1.35];const w=venSw<.07?venSw/.07:Math.exp(-(venSw-.07)*7);a=1.05-w*.55;ox=.055*(1-w*.6);oy=.055*(1-w);s*=1-.10*w;lift=.02*(1-w)+.004;
+  else if(tool==='venik'){s=.190;li=[li[0]*1.45,li[1]*1.45,li[2]*1.35];const w=venSw<.045?venSw/.045:Math.exp(-(venSw-.045)*13);a=1.05+venA-w*(.75+venA);ox=.055*(1-w*.6);oy=.055*(1-w);s*=1-.10*w;lift=.02*(1-w)+.004;
     // метроном-кольцо
-    if(curStep()==='venik'){const el2=$('beat'),ph=ring/RING,p=toCss(ptr.on?ptr.x:bc[0],ptr.on?ptr.y:bc[1]);el2.style.transform='translate('+p[0]+'px,'+p[1]+'px)';$('beatr').style.transform='scale('+(1+1.5*(1-ph)).toFixed(3)+')';$('beatr').style.opacity=(.15+.85*ph).toFixed(2);}}
+    if(curStep()==='venik'){const el2=$('beat'),ph=venSw<.64?Math.min(1,venSw/RING):ring/RING,p=toCss(ptr.on?ptr.x:bc[0],ptr.on?ptr.y:bc[1]);el2.style.transform='translate('+p[0]+'px,'+p[1]+'px)';$('beatr').style.transform='scale('+(1+1.5*(1-ph)).toFixed(3)+')';$('beatr').style.opacity=(.15+.85*ph).toFixed(2);}}
   else{s=.150;a=.06+tp.r*.50;ox=.085;oy=-.135-.012*tp.r;lift=.02;}
   
   const x=tp.x+ox,y=tp.y+oy;gl.useProgram(PH.p);useQuad();bindT(PH.t,0,t);spr(PH,0,x-lift*.8,y+lift*1.2,s*1.03,a,li,.42);gl.useProgram(PR.p);bindT(PR.t,0,t);spr(PR,0,x,y,s,a,li,1);}
@@ -706,12 +709,12 @@ let manual=false;function frame(now){const dt=clamp((now-last)/1000,.001,.05);la
         if(ask){B.tg+=dt;if(B.tg>rnd(.8,1.6)/sk){if(Math.random()<.55+.4*sk){if(ask.ty==='heat')splashStones();else askEnd(true);}else B.tg=-9;}}else B.tg=0;
         if(temp<(guest.lo||68)-4/sk){B.st+=dt;if(B.st>.8/sk){splashStones();B.st=0;}}
         const t=T;if(tool==='soap'||tool==='water'){ptr.on=true;ptr.d=Math.sin(t*1.1)>-.86;ptr.x=bc[0]+.17*Math.sin(t*(tool==='soap'?6.2*sk:2.2))+.05*Math.sin(t*1.7);ptr.y=tool==='soap'?.49+.28*((t*.30*sk)%1):.48+.12*((t*.25)%1);}
-        else if(tool==='venik'){ptr.d=false;ptr.on=true;B.sw-=dt;if(B.sw<0&&(ring<dt*1.1)){B.sw=RING*.6;B.hit=Math.max(0,rnd(-.10,.16)/sk);}if(B.hit!=null&&(B.hit-=dt)<0){B.hit=null;ptr.x=bc[0]+rnd(-.08,.08);ptr.y=bc[1]+rnd(-.05,.05);swing();}}}
+        else if(tool==='venik'){ptr.d=false;ptr.on=true;B.sw-=dt;if(B.sw<0){B.sw=rnd(.20,.38)/sk;ptr.x=bc[0]+rnd(-.08,.08);ptr.y=bc[1]+rnd(-.05,.05);swing();}}}
       if(guest!==B.g){B.g=guest;B.log.push([guest.id,0,0,0]);}const L=B.log[B.log.length-1];if(L){L[1]=Math.round(timeIn*10)/10;L[2]=Math.round(pat*100);L[3]=Math.round(score);}}
       else ptr.d=false;step1(dt);if(mode==='over')return'over';}return mode;};
   if(DEV)window.__b={dbg(){return{hits,combo,ring,on:onBack(ptr.x,ptr.y),p:[ptr.x,ptr.y],backN}},get s(){return{side,mode,step,prog:prgs,temp,pat,score,lives,served,hits,q,guest:guest&&guest.id,water:water.length};},prank(){startPrank();},bear(){bear.t=0;bear.n=0;},ivan(){ivanIn=1;},ask(t){askNew(t||"tap");},gagk(k){gagN=0;gagL="";gag={t:0,s:0,k};},fever(){fev(1);},async empty(i){await this.place(i);showUp=0;exA=0;has=0;const t=THEMES[i].pl;$('pn').textContent=PNAME[t][0];$('pt').textContent=PNAME[t][1];$('place').classList.add('v');document.body.classList.remove('playing');$('bub').classList.remove('v');draw(.016);},rest(){return rest();},async place(i){await loadBg(THEMES[i].pl);theme=THEMES[i];cur.L=theme.L.slice();cur.W=theme.W.slice();cur.F=theme.F;},gag(){gagN=0;},setG(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;},theme(){},fill(){for(let i=0;i<N;i++)if(mS[i]>60){foam[i]=.9;dirt[i]=0;wet[i]=1;}},set(o){if('temp'in o)temp=o.temp;if('pat'in o)pat=o.pat;if('lives'in o)lives=o.lives;if('score'in o)score=o.score;},go(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;return swap(true);},toCss,ring:()=>ring/RING,man(v){manual=v;},draw(){draw(.016);},
     sim(sec,kind){let n=0;const st0=step;for(;n<sec*60;n++){const t=n/60;if(kind==='soap'||kind==='water'){ptr.on=true;ptr.d=true;ptr.x=bc[0]+.20*Math.sin(t*(kind==='soap'?9:2.4));ptr.y=kind==='soap'?.49+.28*((t*.45)%1):.50+.10*((t*.3)%1);}
-      else if(kind==='venik'){ptr.on=true;if(ring<.017||ring>RING-.017){ptr.x=bc[0]+.08*Math.sin(n);ptr.y=bc[1]+.05*Math.cos(n*1.3);swing();}}else ptr.d=false;
+      else if(kind==='venik'){ptr.on=true;if(venSw>.26){ptr.x=bc[0]+.08*Math.sin(n);ptr.y=bc[1]+.05*Math.cos(n*1.3);swing();}}else ptr.d=false;
       if(kind&&temp<76)splashStones();step1(1/60);if(kind&&(step!==st0||mode!=='play'))break;}ptr.d=false;return +(n/60).toFixed(2);}};
 })().catch(fail);
 })();
