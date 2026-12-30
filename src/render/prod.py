@@ -2,10 +2,10 @@
 import sys,time,json,os;sys.path.insert(0,'/home/claude/game/render')
 import bpy,numpy as np,scene as sc,face,guest,human,stage as st
 from mathutils import Vector
-G='/home/claude/game/';O=G+'exr4/'
-R_MAIN=(0,0,1,.73);R_FACE=(.33,.285,.67,.565)
-R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};R_LEG={'P':(.10,.06,.94,.44),'A':(.02,.06,.78,.44),'B':(.50,.06,1,.44)}
-SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B')
+G='/home/claude/game/';O=G+'exr6/'
+R_MAIN=(0,0,1,.73);R_FACE=(.32,.265,.68,.575)
+R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1),'W':(.02,.44,1,1)};R_LEG={'P':(.10,.06,.94,.44),'A':(.02,.06,.78,.44),'B':(.50,.06,1,.44),'W':(.02,.06,1,.44)}
+SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B',ivanp='W')
 def shoot(path,reg,spp,pct=100):
     S=sc.S;S.render.filepath=path;S.cycles.samples=spp;S.render.resolution_percentage=pct;S.render.use_border=True;S.render.use_crop_to_border=True
     S.render.border_min_x,S.render.border_min_y,S.render.border_max_x,S.render.border_max_y=reg
@@ -28,12 +28,12 @@ def mask(k,x,room,reg=None):
         n=o.name.split('.')[0];m=N.m if o is ob else rb if n.startswith('robe') else sk if n in('h','lash','mole') else bk
         for s in o.material_slots:s.material=m
     im.media_type='IMAGE';im.file_format='PNG';im.color_mode='RGBA';im.color_depth='8';S.view_settings.view_transform='Raw';S.cycles.max_bounces=0;S.cycles.transparent_max_bounces=12;S.camera.data.dof.use_dof=True
-    shoot(O+f'{k}_mask.png',reg or R_MAIN,12)
-    im.color_mode='RGB';im.media_type='MULTI_LAYER_IMAGE';im.file_format='OPEN_EXR_MULTILAYER';im.color_depth='16';S.cycles.max_bounces=5;S.render.film_transparent=False
+    shoot(O+f'{k}_mask.png',reg or R_MAIN,9)
+    im.color_mode='RGB';im.media_type='MULTI_LAYER_IMAGE';im.file_format='OPEN_EXR_MULTILAYER';im.color_depth='16';S.cycles.max_bounces=3;S.render.film_transparent=False
     for o in room:o.is_holdout=False
     for o in lit:o.hide_render=False
 def go(cmd,keys):
-    st.begin(24,O+'x.exr');S=sc.S;C=S.cycles;C.adaptive_threshold=.04;C.max_bounces=5;C.diffuse_bounces=3;C.glossy_bounces=2;C.sample_clamp_indirect=2
+    st.begin(24,O+'x.exr');S=sc.S;C=S.cycles;C.adaptive_threshold=.04;C.max_bounces=3;C.diffuse_bounces=2;C.glossy_bounces=1;C.sample_clamp_indirect=2
     if cmd in('bg','main'):
         st.proxies();room=set(S.objects)
         if cmd=='bg': json.dump(st.corners(),open(G+'meta2.json','w'));shoot(O+'bg.exr',(0,0,1,1),40)
@@ -42,9 +42,9 @@ def go(cmd,keys):
                 f=O+f'{k}_{e}.exr';h=O+f'H_{k}_{e}.exr';mk=O+f'{k}_{e}_mask.png';full=e in('n','b')
                 if os.path.exists(f) and (not full or (os.path.exists(h) and os.path.exists(mk))):continue
                 x,TW=st.rear(k) if e=='b' else st.main(k,e)
-                if not os.path.exists(f):shoot(f,R_MAIN if full else R_FACE,11 if full else 22)
+                if not os.path.exists(f):shoot(f,R_MAIN if full else R_FACE,5 if full else 10)
                 if full:
-                    if not os.path.exists(h):shoot(h,R_HEAD,32 if e=='n' else 18)
+                    if not os.path.exists(h):shoot(h,R_HEAD,10 if e=='n' else 7)
                     mask(k+'_'+e,x,room)
                 st.wipe(room)
     if cmd=='heads':
@@ -79,25 +79,24 @@ def go(cmd,keys):
         room=set(S.objects);S.render.film_transparent=True
         for o in room:
             if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
-            if o.name.startswith(('ub','uf')):o.hide_render=True
+            if o.name.startswith(('ub','uf','cg','cp','cv')):o.hide_render=True
         for k in keys:
             s=SL[k];rk='P' if k=='pasha' else s;f=O+f'ex_{k}_leg.exr'
             if os.path.exists(f):continue
             x,TW=st.extra(k,0,8,s,lod=.3,fz=.6);shoot(f,R_LEG[rk],14,80);st.wipe(room)
     if cmd=='patch': shoot(O+'patch.exr',(.17,.55,.34,.67),40)
     if cmd=='ex':
-        room=set(S.objects);S.render.film_transparent=True
+        room=set(S.objects);S.render.film_transparent=True;S.camera.data.dof.aperture_fstop=16
         for o in room:
             if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
+            if o.name.startswith(('ub','uf','cg','cp','cv')) or (keys==['ivanp'] and o.name.startswith(('lb','lf'))):o.hide_render=True
         for k in keys:
-            s=SL[k];rk='P' if k=='pasha' else s
+            s=SL[k]
             for i in range(8):
-                f=O+f'ex_{k}_{i}.exr';h=O+f'ex_{k}_{i}_h.exr'
-                if os.path.exists(f) and os.path.exists(h):continue
+                f=O+f'ex_{k}_{i}.exr';lg=O+f'ex_{k}_leg.exr'
+                if os.path.exists(f) and (i or os.path.exists(lg)):continue
                 x,TW=st.extra(k,i,8,s,lod=.8,fz=.6)
-                if not os.path.exists(f):shoot(f,R_EX[rk],10,80)
-                from bpy_extras.object_utils import world_to_camera_view as wc
-                bpy.context.view_layer.update();c=wc(S,S.camera,TW@x['mid']);X=round(c.x*864);Y=round(c.y*1296);fs=S.camera.data.dof.aperture_fstop;S.camera.data.dof.aperture_fstop=14
-                x0,y0,x1,y1=max(0,X-104),Y-104,min(864,X+104),min(1296,Y+128);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),34,80);S.camera.data.dof.aperture_fstop=fs
-                json.dump([x0,1296-y1,x1-x0,y1-y0],open(O+f'ex_{k}_{i}_h.json','w'));st.wipe(room)
+                if not os.path.exists(f):shoot(f,R_EX['P' if k=='pasha' else s],5,80)
+                if i==0 and not os.path.exists(lg):shoot(lg,R_LEG['P' if k=='pasha' else s],5,80)
+                st.wipe(room)
 if __name__=='__main__':go(sys.argv[1],sys.argv[2:])

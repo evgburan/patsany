@@ -22,7 +22,8 @@ def mask(names,n):
 def two(n,k): return [(n.replace('*',s),k) for s in('l','r')]
 def ex(n,k): return [('expression/units/caucasian/'+n.replace('*',s),k) for s in(('left','right') if '*' in n else ('',))]
 EXPR={
- 'grin':ex('mouth-corner-puller',1.15)+ex('mouth-open',.22)+ex('eye-*-slit',.35)+ex('mouth-upward-retraction',.55)+ex('mouth-retraction',.35),
+ 'sm':ex('mouth-corner-puller',1.25)+ex('eye-*-slit',.06)+ex('mouth-upward-retraction',.05),
+ 'grin':ex('mouth-corner-puller',1.15)+ex('mouth-open',.22)+ex('eye-*-slit',.08)+ex('mouth-upward-retraction',.55)+ex('mouth-retraction',.35),
  'n':ex('mouth-corner-puller',.6)+ex('eye-*-slit',.10),
  'shut':ex('eye-*-closure',1.0)+ex('eyebrows-*-down',.65)+ex('mouth-corner-puller',.75)+ex('nose-compression',.5)+ex('mouth-compression',.25),
  'wow':ex('eye-*-opened-up',.9)+ex('eyebrows-*-up',1.0)+ex('mouth-open',.75)+ex('mouth-depression',.2),
@@ -54,6 +55,11 @@ def makebody(key,c,expr,pose,mat):
     for l in open(D+'3dobjs/base.obj'):
         if l.startswith('g '):g=l.split()[1]
         elif l.startswith('f ') and 'eye' in (g or '') and g.endswith('eye'): grp.setdefault(g,set()).update(int(x.split('/')[0])-1 for x in l.split()[1:])
+    V=V.copy() # увеличиваем глаза вместе с веками
+    kk=1+(c.get('big',1.42)-1)*(1-.45*min(1,max(0,cl)));hs_=c.get('hs',1.);E_=[V[sorted(q)] for q in grp.values()];ces=[(q.max(0)+q.min(0))/2 for q in E_];V1=V.copy()
+    for ce in ces:
+        d_=np.linalg.norm(V-ce,axis=1)/hs_;t_=np.clip((d_-.13)/(.66-.13),0,1);f_=(1-t_*t_*(3-2*t_))**1.3;V1+=(V-ce)*((kk-1)*f_)[:,None];t2=np.clip((d_-.10)/.75,0,1);V1[:,2]-=(kk-1)*.135*hs_*(1-t2*t2*(3-2*t2))
+    V=V1
     _o=human.body_verts;human.body_verts=lambda *a,**k:V.copy()
     try: ob,jp,M,P,R,used=human.make(key,0,0,0,(),pose,mat)
     finally: human.body_verts=_o
@@ -62,7 +68,7 @@ def makebody(key,c,expr,pose,mat):
         q=P[sorted(s)];ce=(q.max(0)+q.min(0))/2;ey[k[7]]=(Vector(ce),(q.max(0)-q.min(0)).max()/2)
     return ob,jp,M,P,R,used,ey
 def skinface(c):
-    m=sc.skin(c['tone'],c['red'],c['seed'],.35,.35);t=m.node_tree;p=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED')
+    m=sc.skin(c['tone'],c['red'],c['seed'],c.get('sweat',.35),0.);t=m.node_tree;p=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED')
     at=t.nodes.new('ShaderNodeAttribute');at.attribute_name='fm';sp=t.nodes.new('ShaderNodeSeparateColor');t.links.new(at.outputs['Color'],sp.inputs[0])
     prev=p.inputs['Base Color'].links[0].from_socket
     def mx(f,col,prev,k):
@@ -75,7 +81,7 @@ def skinface(c):
     t.links.new(prev,p.inputs['Base Color'])
     if sum(c['tone'])<.5:p.inputs['Subsurface Scale'].default_value=.0022
     return m
-def eye(ce,r,hr,c,look=(0,0)):
+def eye0(ce,r,hr,c,look=(0,0)):
     """глазное яблоко с радужкой и роговицей; hr — матрица головы 3x3 (Y вперёд)"""
     N=sc.NT('eye');tc=N.n('ShaderNodeTexCoord');sx=N.n('ShaderNodeSeparateXYZ');N.l(tc.outputs['Object'],sx.inputs[0])
     d=N.math('SQRT',N.math('ADD',N.math('POWER',sx.outputs[0],2),N.math('POWER',sx.outputs[2],2)))
@@ -92,6 +98,23 @@ def eye(ce,r,hr,c,look=(0,0)):
     for f in o.data.polygons:f.use_smooth=True
     o.data.materials.append(N.m);R=hr.to_4x4()@Matrix.Rotation(math.radians(look[0]),4,'Z')@Matrix.Rotation(math.radians(look[1]),4,'X')
     o.matrix_world=Matrix.Translation(ce)@R@Matrix.Scale(r*.985,4);return o
+def eye(ce,r,hr,c,look=(0,0)):
+    """мультяшный глаз: белый белок, крупная чистая радужка, блик"""
+    N=sc.NT('eye');tc=N.n('ShaderNodeTexCoord');sx=N.n('ShaderNodeSeparateXYZ');N.l(tc.outputs['Object'],sx.inputs[0]);k=c.get('irs',1.)
+    d=N.math('DIVIDE',N.math('SQRT',N.math('ADD',N.math('POWER',sx.outputs[0],2),N.math('POWER',sx.outputs[2],2))),k)
+    ir=c['iris'];lo=tuple(x*.55 for x in ir);hi=tuple(min(1,x*2.3+.03) for x in ir)
+    irc=N.mix(N.ramp(sx.outputs[2],[(-.0,0.),(.0001,0.)]),hi,lo);g=N.math('MULTIPLY_ADD',sx.outputs[2],-1.3,.45);irc=N.mix(g,lo,hi);irc=N.mix(N.ramp(d,[(.44,0.),(.52,1.)]),irc,tuple(x*.12 for x in ir))
+    col=N.mix(N.ramp(d,[(.545,1.),(.565,0.)]),(.86,.85,.83),irc);col=N.mix(N.ramp(d,[(.245,1.),(.262,0.)]),col,(.002,.002,.002))
+    p=N.n('ShaderNodeBsdfPrincipled');N.l(col,p.inputs['Base Color']);p.inputs['Roughness'].default_value=.18;p.inputs['Coat Weight'].default_value=1;p.inputs['Coat Roughness'].default_value=.02
+    N.l(col,p.inputs['Emission Color']);p.inputs['Emission Strength'].default_value=.05;N.l(p.outputs[0],N.out.inputs[0])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=1);o=bpy.context.object
+    for f in o.data.polygons:f.use_smooth=True
+    o.data.materials.append(N.m);R=hr.to_4x4()@Matrix.Rotation(math.radians(look[0]),4,'Z')@Matrix.Rotation(math.radians(look[1]),4,'X')
+    o.matrix_world=Matrix.Translation(ce)@R@Matrix.Scale(r*.985,4)
+    B=sc.emis('glint',(1,.97,.92),2.6)
+    for a,b,q in((.20,.24,.105),(-.17,-.17,.050)):
+        v=Vector((a,math.sqrt(1-a*a-b*b),b))*1.0;bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1);g_=bpy.context.object;g_.name='glint';g_.data.materials.append(B);g_.lightgroup='lamp';g_.matrix_world=Matrix.Translation(ce)@R@Matrix.Scale(r*.985,4)@Matrix.Translation(v)@v.to_track_quat('Y','Z').to_matrix().to_4x4()@Matrix.Diagonal((q,.02,q*1.15,1))
+    return o
 def sample(co,me,wt,n,seed):
     """точки на треугольниках с весом вершин"""
     rng=np.random.default_rng(seed);tri=np.empty(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',tri);tri=tri.reshape(-1,3)
@@ -157,14 +180,11 @@ def build(key,expr='n',pose=None,at=(0,-.22),seat=.4525,look=(0,0),lod=1.,yaw=0,
         l=R.transposed()@(p-mid)/HS;d=-up*1.0+sd*(l.x*4)+fw*.1
         if l.z>mz: d=-up*.55+sd*math.copysign(.9,l.x if abs(l.x)>.002 else rnd.uniform(-1,1))
         return (d-q*d.dot(q)).normalized()
-    if bw.max()>0: grow(wb,c['bn']*(2.4 if c['beard']>.004 else 1),c['beard'],.000085,c['bcol'],bd,4,.35)
-    def bf(p,q):
-        l=R.transposed()@(p-mid)/HS;d=sd*math.copysign(1,l.x)+up*(.55-14*max(0,abs(l.x)-.02));return (d-q*d.dot(q)).normalized()
-    grow(we,(1900 if c.get('bigbrow') else 1100)*c.get('bt',1.),.0085*c.get('bt',1.)**.5,.000085,c['brow'],bf,4,.4)
-    # ресницы: по краю века
+    vn=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('normal',vn);ctx['vn']=vn.reshape(-1,3).astype(float)
     global LAST;LAST=ctx
-    lash(ctx,ey,expr);hairdo(ctx);moles(ctx)
-    if c.get('teeth'): teeth(ctx,lip)
+    if bw.max()>0 and c['beard']>.004: beardshell(ctx,wb)
+    browmesh(ctx,e);lidline(ctx,ey,e);toonhair(ctx);moles(ctx)
+    if c.get('teeth') and expr!='sm': teeth(ctx,lip)
     if c['hatk']: hats(ctx)
     if c.get('glasses'): glasses(ctx)
     return ctx,TW,before
@@ -546,31 +566,141 @@ def teeth(x,lip):
     for up in(1,-1):
         for s in(-1,1):
             t=c.get('gap',0)*(up>0)
-            for i,wd in enumerate(W_):
-                wd=wd*(1 if up>0 else .72);xc=t+wd;t+=2*wd+.0002;yy=(yu-.0062 if up>0 else yl-.0085)-(xc/.026)**2*.014;H=(.0050 if i<1 else .0045)*(1 if up>0 else .8);zc=(uz-.0012 if up>0 else lz-.0034)-(0 if up>0 else 0)+(xc/.026)**2*.0045*(1 if 'corner' else 0)
+            for i,wd in enumerate(W_[:3] if c['beard']>.004 else W_):
+                wd=wd*(1 if up>0 else .72);xc=t+wd;t+=2*wd+.0002;yy=(yu-.0062+c.get('tf',0.) if up>0 else yl-.0085)-(xc/.026)**2*.014;H=(.0050 if i<1 else .0045)*(1 if up>0 else .8);zc=(uz-.0012-c.get('td',0.) if up>0 else lz-.0034)-(0 if up>0 else 0)+(xc/.026)**2*.0045*(1 if 'corner' else 0)
                 bpy.ops.mesh.primitive_cube_add(size=2);o=bpy.context.object;o.name='tooth';o.matrix_world=Matrix.Translation(mid+R@(Vector((s*xc,yy,zc))*HS))@R.to_4x4()@Matrix.Rotation(-s*math.atan(xc*.024/.026**2),4,'Z')@Matrix.Diagonal((wd*HS,.0030*HS,H*HS,1))
                 b=o.modifiers.new('b','BEVEL');b.width=.0011*HS;b.segments=3;o.data.materials.append(N.m)
                 for f in o.data.polygons:f.use_smooth=True
 
-def toon(key,sh,hs=1.45,**k):
+# ---------- мультяшная лепка: волосы, борода и брови цельной формой
+def clay(col,scale=(60,60,14),k=.5,rough=.5):
+    N=sc.NT('clay');at=N.n('ShaderNodeAttribute',attribute_name='hl');v=N.mapping(at.outputs['Vector'],scale);p=N.n('ShaderNodeBsdfPrincipled');n1=N.noise(v,1.,5,.6)
+    N.l(N.mix(n1,tuple(x*.62 for x in col),tuple(min(1,x*1.45+.006) for x in col)),p.inputs['Base Color']);p.inputs['Roughness'].default_value=rough;p.inputs['Coat Weight'].default_value=.08;p.inputs['Coat Roughness'].default_value=.35;p.inputs['Subsurface Weight'].default_value=.12;p.inputs['Subsurface Radius'].default_value=(.006,.004,.003)
+    N.l(N.bump(n1,k,.0035),p.inputs['Normal']);N.l(p.outputs[0],N.out.inputs[0]);return N.m
+def hl(o,x):
+    """локальные координаты головы для текстуры волос"""
+    me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=(v.reshape(-1,3)-np.array(x['mid']))@np.array(x['R'])/x['c'].get('hs',1.);a=me.attributes.new('hl','FLOAT_VECTOR','POINT');a.data.foreach_set('vector',v.astype(np.float32).ravel())
+def shellmesh(x,w,th,nm,mat,lift=None,smooth=2):
+    co=x['co'];vn=x['vn'];HS=x['c'].get('hs',1.);F=[f for f in x['polys'] if max(w[i] for i in f)>.03];us=np.unique(np.concatenate([np.array(f) for f in F]));mp=-np.ones(len(co),int);mp[us]=np.arange(len(us))
+    a=_ss(.18,.75,w[us]);d=(th[us]*a-.0016*(1-_ss(.05,.20,w[us])))*HS;q=co[us]+vn[us]*d[:,None]
+    if lift is not None:q=q+lift[us]*a[:,None]*HS
+    me=bpy.data.meshes.new(nm);me.from_pydata(q.tolist(),[],[[int(mp[i]) for i in f] for f in F]);me.update();o=bpy.data.objects.new(nm,me);sc.S.collection.objects.link(o)
+    for f in me.polygons:f.use_smooth=True
+    if mat:me.materials.append(mat);hl(o,x)
+    return o
+def loc_(x):return (x['co']-np.array(x['mid']))@np.array(x['R'])/x['c'].get('hs',1.)
+def beardshell(x,wb):
+    c=x['c'];l=loc_(x);X_,Y_,Z_=l.T;rg=np.array([noise.noise(Vector((a*95,b*60,z*24+c['seed']))) for a,b,z in l]) if len(l)<2 else None
+    k=wb>.02;rg=np.zeros(len(l));rg[k]=[noise.noise(Vector((a*85,b*50,z*20+c['seed'])))+.5*noise.noise(Vector((a*190,b*110,z*42+c['seed']))) for a,b,z in l[k]]
+    chin=_ss(.050,.0,np.abs(X_))*_ss(x['mz']-.012,x['mz']-.050,Z_);mus=_ss(x['mz']-.002,x['mz']+.010,Z_)
+    th=c['beard']*(.62+.55*chin-.18*mus)*(1+.55*rg);up=np.array(x['R']@Vector((0,0,1)));lift=-up[None]*(c['beard']*.45*chin)[:,None]
+    if c.get('goatee'):wb=wb*_ss(.046,.033,np.abs(X_))
+    shellmesh(x,wb*1.15,th,'beard',clay(c['bcol'],(120,90,30),.6,.55),lift)
+def tubes(paths,rad,seg=8,flat=1.):
+    V=[];F=[]
+    for P_,r0,nr in paths:
+        b=len(V);k=len(P_)
+        for i,p in enumerate(P_):
+            t=(P_[min(k-1,i+1)]-P_[max(0,i-1)]).normalized();u=(nr-t*nr.dot(t)).normalized();v=t.cross(u);q=rad(i/(k-1))*r0
+            for j in range(seg):
+                a=j/seg*2*math.pi;V.append(tuple(p+u*math.cos(a)*q*flat+v*math.sin(a)*q))
+        for i in range(k-1):
+            for j in range(seg):F.append((b+i*seg+j,b+i*seg+(j+1)%seg,b+(i+1)*seg+(j+1)%seg,b+(i+1)*seg+j))
+        F.append(tuple(b+j for j in range(seg))[::-1]);F.append(tuple(b+(k-1)*seg+j for j in range(seg)))
+    return V,F
+def toonhair(x):
+    c=x['c'];st=c['style'];HS=c.get('hs',1.);l=loc_(x);w=x['wsc'].astype(float).copy();R=x['R'];mid=Vector(x['mid']);X_,Y_,Z_=l.T
+    if c['hatk']:w*=1-_ss(.045,.060,Z_)
+    if w.sum()<=0:return
+    t=_ss(.030,.078,Z_);base={'buzz':.0045+0*t,'fade':.0010+.0085*_ss(.045,.085,Z_),'short':.0035+.0075*t,'tousle':.0055+.010*t,'spiky':.0035+.010*t,'messy':.0045+.012*t}[st]*c.get('hl',1.)**.5
+    k=w>.02;rg=np.zeros(len(l));rg[k]=[noise.noise(Vector((a*70,b*26,z*40+c['seed']))) for a,b,z in l[k]]
+    mat=clay(c['hair'],{'buzz':(260,200,260),'fade':(190,70,150)}.get(st,(120,45,70)),{'buzz':.35,'fade':.5}.get(st,.6),.5)
+    if st=='fade':w*=.12+.88*_ss(.018,.046,Z_)
+    if st=='buzz':shellmesh(x,w*1.2,base*(1+.35*rg*(st!='buzz')),'hair',mat);return
+    o=shellmesh(x,w*1.2,base*(1+.3*rg),'hair',None);so=o.modifiers.new('so','SOLIDIFY');so.thickness=.004*HS;so.offset=-1
+    rnd=random.Random(c['seed']*7+1);up=R@Vector((0,0,1));sd=R@Vector((1,0,0));fw=R@Vector((0,1,0));N_={'tousle':150,'spiky':150,'messy':120,'fade':230,'short':230}[st];wt=w*(.10+_ss(.018,.066,Z_))*(_ss(.75,.99,w) if st in('fade','short') else 1);pts,nn=sample(x['co'],x['me'],wt,N_*3,c['seed']+3);keep=[]
+    for p,q in zip(pts,nn):
+        if len(keep)>=N_:break
+        if all((Vector(p)-a).length>{'tousle':.0108,'spiky':.0100,'messy':.0118,'fade':.0080,'short':.0080}[st]*HS for a,_ in keep):keep.append((Vector(p),Vector(q).normalized()))
+    paths=[]
+    for p,q in keep:
+        L_=R.transposed()@(p-mid)/HS;lx,ly,lz=L_;t_=float(_ss(.030,.076,lz));cl=Vector([noise.noise(Vector((lx*26+j*9,ly*26,lz*26+c['seed']*3.1))) for j in range(3)]);g=Vector([rnd.gauss(0,.13) for _ in range(3)])
+        if st=='spiky':ln=.010+.024*t_;d0=q*.45+(up*1.0+fw*.40+cl*.35)*max(.2,t_)-up*.5*(1-t_);r0=.0098;bend=up*.25+fw*.1
+        elif st in('fade','short'):ln=.007+.013*t_;d0=q*.16+(fw*.75+sd*(.25 if lx>0 else -.15)+up*.10+cl*.40)*max(.25,t_)-up*.7*(1-t_)-fw*.2*(1-t_);r0=.0066*(.5+.5*t_);bend=fw*.2-up*.2
+        elif st=='messy':ln=.012+.027*t_;d0=q*.35+(up*.80+fw*.30+sd*.30+cl*.75)*max(.18,t_)-up*.4*(1-t_);r0=.0120;bend=cl*.6+sd*.25-up*.15
+        else:ln=.010+.026*t_;d0=q*.22+(fw*.10+sd*.50+up*.62+cl*.45)*max(.22,t_)-up*.7*(1-t_)-fw*.3*(1-t_);r0=.0092*(.55+.45*t_);bend=sd*.45-up*.20*t_-fw*.15
+        ln*=HS*c.get('hl',1.)*rnd.uniform(.75,1.12);a=p-q*.004*HS;P_=[a.copy()];n=8
+        for i in range(1,n):f=i/(n-1);a=a+(d0.normalized()+bend*f+g*.8).normalized()*ln/(n-1);P_.append(a.copy())
+        paths.append((P_,r0*HS*rnd.uniform(.8,1.2)*(.65+.35*t_),q))
+    V,F=tubes(paths,lambda f:(1.0+.25*math.sin(math.pi*min(1,f*1.4)))*(1-f**2.2)**.7+.05,9,.62)
+    o2=sc.obj('locks',V,F,mat,True);bpy.context.view_layer.update()
+    # сплавляем пряди и основу
+    dg=bpy.context.evaluated_depsgraph_get();bm=bmesh.new()
+    for o_ in(o,o2):bm.from_mesh(o_.evaluated_get(dg).to_mesh())
+    m=bpy.data.meshes.new('hair');bm.to_mesh(m);bm.free();bpy.data.objects.remove(o,do_unlink=True);bpy.data.objects.remove(o2,do_unlink=True);h=bpy.data.objects.new('hair',m);sc.S.collection.objects.link(h)
+    q=h.modifiers.new('r','REMESH');q.mode='VOXEL';q.voxel_size=.0017*HS;q=h.modifiers.new('s','SMOOTH');q.factor=.5;q.iterations=3;m2=bpy.data.meshes.new_from_object(h.evaluated_get(bpy.context.evaluated_depsgraph_get()));h.modifiers.clear();h.data=m2;m2.materials.clear();m2.materials.append(mat);hl(h,x)
+    for f in m2.polygons:f.use_smooth=True
+def browmesh(x,e):
+    c=x['c'];HS=c.get('hs',1.);R=x['R'];mid=Vector(x['mid']);bv=BVHTree.FromPolygons([Vector(v) for v in x['co']],x['polys']);paths=[];rnd=random.Random(2)
+    for sd_,nm in((-1,'left'),(1,'right')):
+        g=lambda k:sum(v for n,v in e+c.get('asym',[]) if n.endswith('eyebrows-%s-%s'%(nm,k)))
+        up,dn,iu,ex_=g('up'),g('down'),g('inner-up'),g('extern-up');P_=[];n=15
+        for i in range(n):
+            f=i/(n-1);ax=(.0145+.046*f)*c.get('bw',1.);z=.0290+c.get('bz',0.)+.0085*math.sin(math.pi*min(1,f*.74+.02))*c.get('barc',1.)-.0045*f**3+.0070*up-.0052*dn+.0080*iu*(1-f)**1.5+.0065*ex_*f
+            h=bv.ray_cast(mid+R@Vector((sd_*ax,.12,z))*HS,(R@Vector((-sd_*.10,-1,0))).normalized())
+            if h[0] is not None:P_.append((h[0]+h[1]*.0012*HS,h[1]))
+        if len(P_)<5:continue
+        paths.append(([a for a,_ in P_],.0044*c.get('bt',1.)*HS,(R@Vector((0,1,0)))))
+    V,F=tubes(paths,lambda f:(min(1,.62+f*2.6))*(1-max(0,(f-.45)/.55)**1.7)**.8+.06,12,.55);o=sc.obj('brow',V,F,clay(c['brow'],(60,60,240),.5,.6),True);hl(o,x)
+def lidline(x,ey,e):
+    """тёмный контур верхнего века"""
+    c=x['c'];HS=c.get('hs',1.);R=x['R'];bv=BVHTree.FromPolygons([Vector(v) for v in x['co']],x['polys']);paths=[]
+    for s in 'lr':
+        ce,r=ey[s];pt=[]
+        for i in range(25):
+            u=-1+2*i/24;sx=u*r*1.10;hit=None
+            for k in range(70):
+                zz=(.024-k*.0006)*HS;h=bv.ray_cast(ce+R@Vector((sx,.07*HS,zz)),R@Vector((0,-1,0)))
+                if h[0] is None:break
+                es=r*r-sx*sx-zz*zz;dp=(R.transposed()@(h[0]-ce)).y
+                if es>0 and dp<math.sqrt(es)-.0006:break
+                hit=h[0]
+                if zz<-.016*HS:hit=None;break
+            if hit is not None and k<69:pt.append(hit+R@Vector((0,.0008,0))*HS)
+        if len(pt)>7:
+            for _ in range(3):pt=[pt[0]]+[(pt[i-1]+pt[i]*2+pt[i+1])/4 for i in range(1,len(pt)-1)]+[pt[-1]]
+            paths.append((pt,.00135*HS*c.get('ll',1.),(R@Vector((0,1,0)))))
+    for s in 'lr': # сомкнутые веки
+        q=sum(v for n,v in e+c.get('asym',[]) if n.endswith('eye-%s-closure'%{'l':'left','r':'right'}[s]))
+        if q>.85:
+            ce,r=ey[s];pt=[]
+            for i in range(25):
+                u=-1+2*i/24;h=bv.ray_cast(ce+R@Vector((u*r*1.02,.07*HS,(-.0050-.0050*(1-u*u))*HS)),R@Vector((0,-1,0)))
+                if h[0] is not None:pt.append(h[0]+R@Vector((0,.0006,0))*HS)
+            if len(pt)>7:paths.append((pt,.0017*HS,(R@Vector((0,1,0)))))
+    if paths:
+        V,F=tubes(paths,lambda f:.35+1.0*math.sin(math.pi*min(1,max(0,f)))**.6,8);N=sc.NT('lid');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.020,.011,.008,1);p.inputs['Roughness'].default_value=.5;N.l(p.outputs[0],N.out.inputs[0]);sc.obj('lid',V,F,N.m,True)
+def toon(key,sh,hs=1.55,**k):
     a=CH[key];a.pop('asym',None);a['sh']=sh+[('HEAD',hs)];a['hs']=hs;a.update(k)
 U_='expression/units/caucasian/'
 def E2(n,v): return [(U_+n.replace('*','left'),v),(U_+n.replace('*','right'),v)]
 toon('buran',[('head/head-rectangular',1.3),('head/head-scale-vert-incr',1.1),('head/head-scale-horiz-incr',.25),('chin/chin-width-incr',1.5),('chin/chin-height-incr',.9),('chin/chin-prominent-incr',.8),('chin/chin-cleft-incr',.9),('nose/nose-scale-vert-incr',.9),('nose/nose-volume-incr',.6),('nose/nose-point-width-incr',.6),('forehead/forehead-scale-vert-incr',.8),('mouth/mouth-scale-horiz-incr',1.1),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-dimples-in',1.2),('eyebrows/eyebrows-trans-down',.7)]+two('eyes/*-eye-scale-incr',.9)+two('eyes/*-eye-bag-incr',.9)+two('cheek/*-cheek-bones-incr',.8),
-  hair=(.30,.205,.105),hl=.80,tz=.0016,m=.35,w=0.,bn=14000,beard=.0085,cheek=.6,cl=.034,teeth=1,gap=.0005,smile=1.1,base='grin',asym=E2('eye-*-opened-up',.2),H=173)
+  hair=(.245,.155,.078),hl=1.05,big=1.40,tz=.0016,m=.35,w=0.,bn=14000,beard=.0085,cheek=.6,cl=.034,teeth=1,gap=.0005,smile=1.1,base='grin',asym=E2('eye-*-opened-up',.2),H=173)
 toon('kim',[('head/head-round',1.4),('head/head-fat-incr',1.3),('forehead/forehead-scale-vert-incr',.45),('head/head-scale-horiz-incr',.5),('head/head-scale-vert-decr',.35),('nose/nose-scale-vert-decr',.4),('nose/nose-point-width-incr',1.3),('nose/nose-point-up',.6),('mouth/mouth-dimples-in',1.),('mouth/mouth-scale-horiz-incr',.4),('neck/neck-double-incr',.7)]+two('cheek/*-cheek-volume-incr',1.4)+two('eyes/*-eye-scale-incr',.8),
-  bn=15000,beard=.0085,cheek=.2,cl=.012,teeth=1,smile=1.2,bt=1.25,w=.9,asym=[(U_+'eye-right-opened-up',.35),(U_+'eye-left-slit',.6),(U_+'eye-left-closure',.45),(U_+'eyebrows-left-down',.8),(U_+'eyebrows-right-extern-up',1.3),(U_+'eyebrows-right-up',.7)],H=168)
+  goatee=1,big=1.34,bcol=(.15,.070,.030),beard=.0072,cheek=.0,cl=.004,teeth=1,smile=1.2,bt=1.25,w=.9,asym=[(U_+'eye-right-opened-up',.35),(U_+'eye-left-slit',.55),(U_+'eye-left-closure',.16),(U_+'eyebrows-left-down',.8),(U_+'eyebrows-right-extern-up',1.3),(U_+'eyebrows-right-up',.7)],H=168)
 toon('danila',[('head/head-round',2.),('head/head-fat-incr',1.9),('head/head-scale-horiz-incr',.6),('neck/neck-double-incr',1.8),('nose/nose-point-width-incr',1.2),('nose/nose-scale-vert-decr',.45),('nose/nose-point-up',.6),('mouth/mouth-dimples-in',1.1),('chin/chin-height-decr',.5)]+two('cheek/*-cheek-volume-incr',2.1)+two('eyes/*-eye-scale-incr',.8),
-  red=(.76,.20,.14),bn=7000,w=2.7,teeth=1,smile=1.15,base='grin',gs=1.12,yo=.0085,cl=.010,H=175)
+  red=(.76,.20,.14),bn=7000,w=2.7,teeth=1,smile=1.15,base='grin',gs=1.36,yo=.0185,cl=.010,H=175)
 toon('pasha',[('head/head-oval',1.2),('head/head-fat-decr',1.4),('head/head-invertedtriangular',.5),('head/head-scale-vert-incr',.7),('nose/nose-scale-vert-incr',1.),('nose/nose-scale-depth-incr',1.2),('nose/nose-hump-incr',.7),('nose/nose-point-down',.4),('chin/chin-prominent-incr',.9),('chin/chin-width-decr',.4),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-scale-horiz-incr',.9),('neck/neck-scale-vert-incr',1.2),('neck/neck-scale-horiz-decr',.6)]+two('ears/*-ear-wing-incr',1.7)+two('ears/*-ear-scale-incr',1.5)+two('cheek/*-cheek-bones-incr',1.1)+two('cheek/*-cheek-inner-decr',.7)+two('eyes/*-eye-scale-incr',.9),
-  bn=8000,cheek=.4,cl=.02,teeth=1,smile=1.05,base='grin',gs=1.22,yo=.0075,w=-1.35,m=0.,asym=E2('eye-*-opened-up',.45),H=176)
-toon('kirill',[('head/head-square',1.2),('head/head-rectangular',.4),('chin/chin-width-incr',1.2),('chin/chin-bones-incr',.8),('nose/nose-scale-vert-incr',.5),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',.7),('eyebrows/eyebrows-trans-down',1.1),('neck/neck-scale-horiz-incr',.35),('mouth/mouth-scale-horiz-incr',.6)]+two('cheek/*-cheek-bones-incr',.7),
-  bn=26000,beard=.0185,cheek=.85,cl=.022,bigbrow=1,bt=1.9,m=1.35,w=1.3,teeth=1,smile=1.,base='grin',asym=E2('eye-*-opened-up',.35),H=176)
+  bn=8000,cheek=.4,cl=.02,teeth=1,smile=1.05,base='grin',gs=1.36,yo=.0165,w=-1.35,m=0.,asym=E2('eye-*-opened-up',.45),H=176)
+toon('kirill',[('head/head-oval',.7),('head/head-rectangular',.55),('head/head-scale-vert-incr',.45),('head/head-fat-decr',.35),('chin/chin-height-incr',.5),('nose/nose-scale-vert-incr',1.1),('nose/nose-volume-incr',.7),('nose/nose-scale-depth-incr',.8),('nose/nose-point-width-incr',.5),('forehead/forehead-scale-vert-incr',.35),('mouth/mouth-scale-horiz-incr',.6),('mouth/mouth-laugh-lines-in',.9)]+two('cheek/*-cheek-bones-incr',.9)+two('eyes/*-eye-scale-incr',2.0),
+  tone=(.425,.232,.132),red=(.45,.165,.098),beard=.0088,cheek=.75,cl=.045,bigbrow=1,bt=1.55,m=.25,w=.05,teeth=1,smile=1.15,base='grin',asym=E2('eye-*-opened-up',.55),H=176)
 toon('tim',[('head/head-oval',.6),('head/head-triangular',.6),('nose/nose-point-width-incr',1.1),('nose/nose-flaring-incr',1.),('nose/nose-scale-vert-incr',.4),('forehead/forehead-scale-vert-incr',.7),('neck/neck-scale-vert-incr',.25),('neck/neck-scale-horiz-decr',.35),('mouth/mouth-lowerlip-volume-incr',.8)]+two('eyes/*-eye-scale-incr',3.1)+two('eyes/*-eye-bag-incr',.5)+two('ears/*-ear-scale-incr',.6),
-  hl=1.7,teeth=1,m=0.,w=-.25,bt=1.1,ew=2.1,asym=E2('eye-*-opened-up',1.2)+E2('eyebrows-*-inner-up',1.6)+E2('eyebrows-*-up',1.1)+[(U_+'mouth-open',.30),(U_+'mouth-depression',.35)],H=174)
+  hl=1.15,big=1.55,teeth=1,m=0.,w=-.25,bt=1.1,ew=2.1,asym=E2('eye-*-opened-up',1.2)+E2('eyebrows-*-inner-up',1.6)+E2('eyebrows-*-up',1.1)+[(U_+'mouth-open',.30),(U_+'mouth-depression',.35)],H=174)
 
 # Иван с Кольского: выбрит, короткая стрижка, широкая улыбка, тёмный флис с зелёным кантом
 CH['ivan']=dict(CH['danila'],tone=(.62,.375,.265),red=(.68,.235,.165),hair=(.050,.031,.019),brow=(.075,.045,.026),iris=(.17,.24,.27),bcol=(.10,.06,.035),low=0,style='short',txt='ИВАН',num='69',robe=(.026,.032,.045),trim=(.42,.60,.12),shorts=(.05,.06,.085),hatk=None,seed=9)
 CH['ivan'].pop('glasses',None);CH['ivan'].pop('cheek',None)
-toon('ivan',[('head/head-oval',.7),('head/head-square',.45),('head/head-fat-incr',.55),('head/head-scale-vert-incr',.65),('chin/chin-width-incr',1.),('chin/chin-height-incr',.35),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',1.),('nose/nose-scale-vert-incr',.2),('forehead/forehead-scale-vert-incr',.5),('mouth/mouth-scale-horiz-incr',1.35),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-dimples-in',1.2),('neck/neck-scale-horiz-incr',.35)]+two('cheek/*-cheek-volume-incr',.6)+two('cheek/*-cheek-bones-incr',.7)+two('eyes/*-eye-scale-incr',.6)+two('ears/*-ear-scale-incr',.35),
+toon('ivan',[('head/head-oval',.7),('head/head-square',.45),('head/head-fat-incr',.55),('head/head-scale-vert-incr',.35),('chin/chin-width-incr',1.),('chin/chin-height-incr',.35),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',1.),('nose/nose-scale-vert-incr',.2),('forehead/forehead-scale-vert-incr',.5),('mouth/mouth-scale-horiz-incr',1.35),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-dimples-in',1.2),('neck/neck-scale-horiz-incr',.35)]+two('cheek/*-cheek-volume-incr',.6)+two('cheek/*-cheek-bones-incr',.7)+two('eyes/*-eye-scale-incr',.6)+two('ears/*-ear-scale-incr',.35),
   hl=.9,bn=3200,beard=.0016,cl=.02,bt=1.25,m=.7,w=1.0,teeth=1,tz=.0010,smile=1.35,base='grin',cheek=.2,asym=E2('eye-*-opened-up',.15)+[(U_+'eyebrows-right-up',.5)],H=184)
+CH['ivanp']=CH['ivan']
+CH['kirill'].update(base='sm',td=.0010,tf=.0);CH['buran'].update(base='sm',td=.0010,tf=.0)

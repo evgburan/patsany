@@ -3,7 +3,7 @@ import sys,time,math,json,random;sys.path.insert(0,'/home/claude/game/render')
 import bpy,numpy as np,scene as sc,face,guest,human
 from mathutils import Vector,Matrix
 G='/home/claude/game/'
-SLOT={'A':(-.065,1.02),'B':(.445,1.03)}
+SLOT={'A':(-.065,1.02),'B':(.445,1.03),'W':(.20,.86)}
 DZ=.30
 def room():
     """та же баня, но печь приподнята на кирпич, рамы нет, окно между мужиками"""
@@ -70,8 +70,10 @@ def act(key,i,n):
         v=u;return face.reach(key,sp(lean=L(2,13,u),nod=L(8,-4,u),tilt=L(-4,5,w),turn=8),{'L':rest('L'),'R':(mx(off('C',.17,.33,-.26),off('C',.24,.36,.02),v),(.85,-.2,-.6),-5,.72)}),mixe('n','laugh',.55+.45*w),(6,0)
     if key=='tim': # рука к сердцу, лёгкий поклон: рахмат!
         return face.reach(key,sp(lean=L(1,8,u),nod=L(2,13,u),tilt=L(-3,4,u),turn=L(-10,8,w)),{'L':(mx(off('C',-.17,.30,-.24),off('C',-.045,.215,-.115),u),(.8,-.25,-.6),L(20,0,u),.12),'R':rest('R')}),mixe('n','wow',(1-u)*.4),(L(-10,6,w),L(4,0,u))
-    if key=='ivan': # ведро со льдом на коленях: щас будет прикол
-        return face.reach(key,sp(lean=L(4,-2,u),nod=L(6,-3,u),tilt=L(-4,5,u),turn=L(-6,6,w)),{'L':(off('C',-.120,.30,-.30),(.9,-.35,-.45),80,.22),'R':(mx(off('C',.275,.23,-.06),off('C',.250,.20,.115),u),(.55,-.05,-1.),float(__import__('os').environ.get('RL','60')),1.),}),mixe('n','laugh',.35+.5*u),(L(-8,6,w),L(4,0,u))
+    if key=='ivan': # полотенце наготове: щас будет прикол
+        return face.reach(key,sp(lean=L(3,-1,u),nod=L(4,-3,u),tilt=L(-4,5,u),turn=L(-6,6,w)),{'L':(off('C',-.20,.30,-.14),(.9,-.2,-.6),10,.95),'R':(mx(off('C',.275,.23,-.06),off('C',.250,.20,.115),u),(.55,-.05,-1.),60,1.)}),mixe('n','laugh',.35+.5*u),(L(-8,6,w),L(4,0,u))
+    if key=='ivanp': # МОСКОВСКИЙ ПРИКОЛ: вертолёт полотенцем под потолком
+        f=2*math.pi*i/n;return face.reach(key,sp(lean=-2+3*math.sin(f),nod=-6,tilt=5*math.cos(f),turn=8*math.sin(f)),{'R':(off('C',.25+.08*math.cos(f),.10+.08*math.sin(f),.47),(1.,.3,-.2),0,.95),'L':(off('C',-.33,.16,-.22),(1,-.2,-.2),30,.9)}),mixe('n','laugh',1.),(0,-6)
 def prop(key,x):
     """предмет в правой руке (модельные координаты до переноса)"""
     M=x['M'];jp=x['jp']
@@ -87,11 +89,22 @@ def prop(key,x):
         for k in range(15):
             a=-math.pi/2+math.pi*k/14;s.points[k].co=(.040+.026*math.cos(a),0,.026*math.sin(a),1)
         cu.materials.append(N.m);e=bpy.data.objects.new('ear',cu);sc.S.collection.objects.link(e);e.matrix_world=Matrix.Translation(c)@ax
-    if key=='ivan':
-        h_=hand('L');c=h_[1]+Vector((.135,.010,.0));sc.bucket(c.x,c.y,c.z-.075,.118,.155);rn=__import__('random').Random(3);N=sc.NT('ice');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.62,.80,.90,1);p.inputs['Roughness'].default_value=.12;p.inputs['Subsurface Weight'].default_value=.5;p.inputs['Subsurface Radius'].default_value=(.01,.02,.03);N.l(p.outputs[0],N.out.inputs[0])
-        for i in range(13):
-            a=rn.uniform(0,6.28);r=.085*rn.random()**.5;bpy.ops.mesh.primitive_cube_add(size=rn.uniform(.040,.058),location=(c.x+r*math.cos(a),c.y+r*math.sin(a),c.z+.058+rn.uniform(-.006,.026)),rotation=[rn.uniform(0,3) for _ in range(3)]);o=bpy.context.object;o.name='ice';q=o.modifiers.new('b','BEVEL');q.width=.005;q.segments=2;o.data.materials.append(N.m)
-        bpy.context.view_layer.update()
+    if key in('ivan','ivanp'):
+        T_=sc.NT('towel');uv=T_.n('ShaderNodeUVMap');u_=T_.n('ShaderNodeSeparateXYZ');T_.l(uv.outputs[0],u_.inputs[0]);p=T_.n('ShaderNodeBsdfPrincipled');b1=T_.math('MULTIPLY',T_.math('GREATER_THAN',u_.outputs[0],.80),T_.math('LESS_THAN',u_.outputs[0],.86));b2=T_.math('MULTIPLY',T_.math('GREATER_THAN',u_.outputs[0],.89),T_.math('LESS_THAN',u_.outputs[0],.95))
+        T_.l(T_.mix(T_.math('ADD',b1,b2),(.86,.84,.79),(.62,.045,.035)),p.inputs['Base Color']);p.inputs['Roughness'].default_value=.95;p.inputs['Sheen Weight'].default_value=.4;p.inputs['Subsurface Weight'].default_value=.3;p.inputs['Subsurface Radius'].default_value=(.02,.02,.02);T_.l(T_.bump(T_.noise(uv.outputs[0],260,3,.6),.4,.002),p.inputs['Normal']);T_.l(p.outputs[0],T_.out.inputs[0])
+        W,F,T,I,K=hand('L' if key=='ivan' else 'R');c=F+(F-W).normalized()*.02;V_=[];F_=[];UV=[];nu,nv=48,12
+        for a in range(nu+1):
+            t=a/nu
+            for b in range(nv+1):
+                q=b/nv-.5;wd=.05+.15*min(1,t*3.5)
+                if key=='ivan':V_.append((c.x+q*wd+.02*math.sin(t*5),c.y+.018*math.sin(q*16+t*3)*min(1,t*4)+.03,c.z+.05-.44*t))
+                else:
+                    ph=2*math.pi*PH_[1]/8-t*1.25-.10;rad=.76*t+.02;z=c.z+.03+.085*math.sin(t*6.2+2*math.pi*PH_[1]/8*1)*t+.02*math.sin(t*17);tw=.75*math.sin(t*4.+1.)
+                    V_.append((c.x+math.cos(ph)*(rad+q*wd*math.sin(tw)*.7),c.y+math.sin(ph)*(rad*.92+q*wd*math.sin(tw)*.7),z+q*wd*1.25*math.cos(tw)+.012*math.sin(q*18+t*9)))
+                UV.append((t,b/nv))
+        for a in range(nu):
+            for b in range(nv):k=a*(nv+1)+b;F_.append((k,k+1,k+nv+2,k+nv+1))
+        o=sc.obj('towel',V_,F_,T_.m,True,UV);q=o.modifiers.new('so','SOLIDIFY');q.thickness=.007;q=o.modifiers.new('s','SUBSURF');q.levels=1;q.render_levels=1
     if key=='danila': # тёмное с пенкой
         W,F,T,I,K=hand('R');c=F+(F-W).normalized()*.030+Vector((0,.010,.012));ax=(Vector((0,0,1))+Vector((.05,.10,0))).normalized().to_track_quat('Z','Y').to_matrix().to_4x4()
         def gm(col,r):
@@ -164,10 +177,9 @@ def main(key,expr='n',**k):
     p,h=front(key);expr=face.CH[key].get('base','n') if expr=='n' else expr;return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,10 if key=='tim' else 3),eye=(0,-.13,1.294),**k)
 def rear(key,**k):
     p,h=behind(key);return person(key,'n',face.reach(key,p,h),(0,-.12),.4525,(0,0),yaw=math.pi,back=True,eye=(0,-.01,1.260),**k)
-PH_=[0]
+PH_=[0,0]
 def extra(key,i,n,slot,**k):
-    PH_[0]=i/(n-1)
-    p,e,l=act(key,i,n);yaw={'A':.10,'B':-.22}[slot];return person(key,e,p,SLOT[slot],.952,l,yaw=yaw,held=True,**k)
+    p,e,l=act(key,i,n);PH_[1]=i;yaw={'A':.10,'B':-.22,'W':-.05}[slot];return person(key,e,p,SLOT[slot],.952-(.28 if slot=='W' else 0),l,yaw=yaw,held=True,**k)
 def wipe(keep):
     for o in list(sc.S.objects):
         if o not in keep: bpy.data.objects.remove(o,do_unlink=True)

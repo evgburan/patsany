@@ -10,7 +10,7 @@ face.EXPR['open']=E('mouth-corner-puller',1.0)+E('mouth-open',.18)+E('eye-*-slit
 face.EXPR['ha']=E('mouth-corner-puller',1.1)+E('mouth-open',.62)+E('eye-*-slit',.85)+E('eyebrows-*-up',.6)
 TZ=.80
 # кто где: x, y, посадка, наклоны
-P_=dict(danila=(-.385,.02,.47),buran=(0,.08,.54),kim=(.385,.02,.51),kirill=(-.405,.56,.94),pasha=(0,.62,1.01),tim=(.395,.56,.96))
+P_=dict(danila=(-.41,.04,.49),buran=(0,.06,.50),kim=(.41,.04,.53),kirill=(-.43,.58,.96),pasha=(0,.62,.98),tim=(.43,.58,.97))
 def glass(M,z=0,tea=1.):
     """стакан в подстаканнике, чай как дёготь"""
     N=sc.NT('gls');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.95,.97,.96,1);p.inputs['Roughness'].default_value=.03;p.inputs['Transmission Weight'].default_value=1.;p.inputs['IOR'].default_value=1.2;N.l(p.outputs[0],N.out.inputs[0])
@@ -23,14 +23,17 @@ def glass(M,z=0,tea=1.):
 def hug(s,dx=.30,z=.035,y=.05):
     sg=-1 if s=='L' else 1;return (off('C',sg*dx,y,z),(.55,-.75,.15),0,.18)
 def pose(k):
-    sp=face.sitpose;tab=lambda s,x=.13,y=.36,z=-.27:(off('C',(-1 if s=='L' else 1)*x,y,z),(.95,-.2,-.35),70,.30);cup=lambda s,x=.17,y=.30,z=-.10:(off('C',(-1 if s=='L' else 1)*x,y,z),(.85,-.2,-.6),0,.80)
-    if k=='danila':return sp(lean=2,tilt=-7,nod=-2,turn=-4),{'R':cup('R'),'L':tab('L',.10)}
-    if k=='kim':return sp(lean=2,tilt=8,nod=0,turn=4),{'L':cup('L'),'R':tab('R',.10)}
-    if k=='buran':return sp(lean=-1,tilt=3,nod=-5),{'L':hug('L',.36,.045),'R':hug('R',.36,.045)}
-    if k=='pasha':return sp(lean=0,tilt=-5,nod=-3),{'L':hug('L',.37,.04),'R':hug('R',.37,.04)}
-    if k=='kirill':return sp(lean=2,tilt=7,nod=2,turn=-5),{'R':(off('C',.20,.33,-.02),(.9,-.2,-.6),0,.80),'L':tab('L',.05,.30,-.25)}
-    if k=='tim':return sp(lean=2,tilt=-8,nod=-2,turn=6),{'L':(off('C',-.20,.33,.02),(.9,-.2,-.6),0,.80),'R':tab('R',.05,.30,-.25)}
-CUP=dict(danila='R',kim='L',kirill='R',tim='L')
+    """все в обнимку: средний держит крайних, крайние держат среднего, задние кладут руку на плечо передним"""
+    sp=face.sitpose;cup=lambda s:(off('C',(-1 if s=='L' else 1)*.20,.31,-.06),(.85,-.2,-.6),0,.80)
+    h2=lambda s,dx,z=.045,y=.075:(off('C',(-1 if s=='L' else 1)*dx,y,z),(.35,-.9,.10),0,.22)
+    dn=lambda s,dx=.10:(off('C',(-1 if s=='L' else 1)*dx,.40,-.26),(.9,-.1,-.4),20,.25)
+    if k=='danila':return sp(lean=0,tilt=-6),{'R':cup('R'),'L':h2('L',.33)}
+    if k=='kim':return sp(lean=0,tilt=6),{'L':cup('L'),'R':h2('R',.33)}
+    if k=='buran':return sp(lean=0,tilt=0),{'L':h2('L',.42),'R':h2('R',.42)}
+    if k=='pasha':return sp(lean=0,tilt=0),{'L':h2('L',.42),'R':h2('R',.42)}
+    if k=='kirill':return sp(lean=2,tilt=-6),{'L':h2('L',.34),'R':dn('R',.12)}
+    if k=='tim':return sp(lean=2,tilt=6),{'R':h2('R',.34),'L':dn('L',.12)}
+CUP=dict(danila='R',kim='L')
 def man(k,expr,lod=1.):
     x0,y0,seat=P_[k];p,h=pose(k);c=face.CH[k];x,TW,b=face.build(k,expr,face.reach(k,p,h),(x0,y0),seat,(0,0),lod,0);x['ob'].name='body_'+k;face.wear(x,k)
     if c.get('robot'):
@@ -48,7 +51,7 @@ def table():
     for s in(-1,1):sc.rbox('tl',(s*.88,-.90,.38),(.09,.09,.76),W)
     z=TZ;BR=sc.metal('sam',(.86,.52,.16),.16,.04);BK=simple('bk_',(.02,.02,.02),.4)
     # самовар
-    X,Y=.0,-.60;sam=[(0,.0),(.085,.0),(.088,.018),(.055,.03),(.045,.06),(.07,.085),(.105,.12),(.128,.18),(.133,.25),(.128,.31),(.135,.318),(.135,.330),(.108,.345),(.070,.365),(.050,.38),(.050,.40),(.062,.41),(.062,.418),(.03,.422),(0,.422)]
+    X,Y=.53,-.66;sam=[(0,.0),(.085,.0),(.088,.018),(.055,.03),(.045,.06),(.07,.085),(.105,.12),(.128,.18),(.133,.25),(.128,.31),(.135,.318),(.135,.330),(.108,.345),(.070,.365),(.050,.38),(.050,.40),(.062,.41),(.062,.418),(.03,.422),(0,.422)]
     q=sc.lathe('sam',sam,BR,72);q.location=(X,Y,z);q.scale=(.72,.72,.72)
     k=.72
     for s in(-1,1):tube([(X+s*k*(.125+.055*math.sin(pi*t/10)),Y,z+k*(.31-.10*t/10)) for t in range(11)],.008,BR);tube([(X+s*k*.176,Y,z+k*(.285)),(X+s*k*.176,Y,z+k*.235)],.013,BK)
@@ -57,21 +60,21 @@ def table():
     t=sc.lathe('zav',[(0,0),(.04,0),(.062,.03),(.066,.055),(.05,.085),(.028,.095),(.030,.098),(.012,.106),(.010,.115),(.013,.122),(0,.128)],CH,48);t.location=(X,Y,z+k*.42);t=sc.lathe('zavr',[(.0665,.046),(.0675,.055),(.064,.064)],RD,48);t.location=(X,Y,z+k*.42)
     tube([(X+.06,Y-.01,z+k*.42+.04),(X+.09,Y-.015,z+k*.42+.06),(X+.10,Y-.02,z+k*.42+.085)],.008,CH)
     # стаканы на столе
-    for x,y,r in((-.18,-.44,2.4),(.17,-.42,.6)):glass(Matrix.Translation((x,y,z+.006))@Matrix.Rotation(r,4,'Z'))
+    for x,y,r in((-.20,-.50,2.4),(.20,-.50,.6),(-.24,-.86,2.0),(.27,-.80,1.0)):glass(Matrix.Translation((x,y,z+.006))@Matrix.Rotation(r,4,'Z'))
     # сушки
     SU=simple('sush',(.60,.33,.11),.35,coat=.5,bumpk=.15,scale=20)
     b=sc.lathe('bowl',[(0,.004),(.05,.004),(.10,.045),(.105,.048),(.103,.043),(.053,-.0),(0,.0)],CH,48);b.location=(-.42,-.62,z+.002);b=sc.lathe('bowlr',[(.099,.041),(.1065,.047),(.106,.050)],RD,48);b.location=(-.42,-.62,z+.002)
     for i in range(26):
         a=rn.uniform(0,6.28);r=.066*rn.random()**.5;bpy.ops.mesh.primitive_torus_add(major_radius=.021,minor_radius=.0085,major_segments=32,minor_segments=14,location=(-.42+r*math.cos(a),-.62+r*math.sin(a),z+.030+.045*(1-r/.075)*rn.random()+.014),rotation=(rn.uniform(-.8,.8),rn.uniform(-.8,.8),0));o=bpy.context.object;o.data.materials.append(SU)
         for f in o.data.polygons:f.use_smooth=True
-    for x,y in((-.25,-.72),(-.30,-.77),(.12,-.80)):
+    for x,y in((-.25,-.72),(-.30,-.77)):
         bpy.ops.mesh.primitive_torus_add(major_radius=.021,minor_radius=.0085,major_segments=32,minor_segments=14,location=(x,y,z+.009));o=bpy.context.object;o.data.materials.append(SU);[setattr(f,'use_smooth',True) for f in o.data.polygons]
     # лимон и варенье
-    pl=sc.lathe('plt',[(0,.004),(.06,.004),(.088,.014),(.09,.012),(.06,-.0),(0,.0)],CH,48);pl.location=(.40,-.66,z+.002);LE=simple('lem',(.85,.62,.04),.3,coat=.5,sss=.4);LI=simple('lemi',(.90,.78,.32),.25,coat=.6,sss=.5)
+    pl=sc.lathe('plt',[(0,.004),(.06,.004),(.088,.014),(.09,.012),(.06,-.0),(0,.0)],CH,48);pl.location=(.08,-.66,z+.002);LE=simple('lem',(.85,.62,.04),.3,coat=.5,sss=.4);LI=simple('lemi',(.90,.78,.32),.25,coat=.6,sss=.5)
     for i in range(6):
-        a=i/6*6.28;M=Matrix.Translation((.40+.035*math.cos(a),-.66+.035*math.sin(a),z+.014+.003*i))@Matrix.Rotation(.22,4,Vector((math.sin(a),-math.cos(a),0)))
+        a=i/6*6.28;M=Matrix.Translation((.08+.035*math.cos(a),-.66+.035*math.sin(a),z+.014+.003*i))@Matrix.Rotation(.22,4,Vector((math.sin(a),-math.cos(a),0)))
         for r0,m,h in((.027,LE,.005),(.0235,LI,.0056)):o=sc.lathe('l_',[(0,-h/2),(r0,-h/2),(r0,h/2),(0,h/2)],m,32);o.matrix_world=M
-    J=simple('jam',(.42,.012,.02),.08,coat=1.);q=sc.lathe('jar',[(0,.006),(.040,.006),(.044,.02),(.044,.075),(0,.075)],J,40);q.location=(.27,-.76,z);N=simple('jl',(.70,.60,.40),.8);q=sc.lathe('jl',[(.0445,.025),(.0452,.026),(.0452,.056),(.0445,.057)],N,40);q.location=(.27,-.76,z)
+    J=simple('jam',(.42,.012,.02),.08,coat=1.);q=sc.lathe('jar',[(0,.006),(.040,.006),(.044,.02),(.044,.075),(0,.075)],J,40);q.location=(-.08,-.60,z);N=simple('jl',(.70,.60,.40),.8);q=sc.lathe('jl',[(.0445,.025),(.0452,.026),(.0452,.056),(.0445,.057)],N,40);q.location=(-.08,-.60,z)
 def room():
     A=sc.wood('pl',(.16,.072,.030),(.37,.20,.098),(.52,.33,.18),0,.6,crack=.4);LG=sc.wood('lg',(.15,.068,.028),(.36,.195,.092),(.52,.325,.175),0,.6);BG=simple('gap',(.03,.018,.01),1.)
     Y=1.35;sc.WY=Y;cx,cz,w,h=.62,2.12,.52,.52
@@ -120,9 +123,9 @@ def lights():
 def cam(pct):
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);sc.S.collection.objects.link(o);sc.S.camera=o;o.location=(0,-3.25,1.72);o.rotation_euler=(Vector((0,.15,1.46))-o.location).to_track_quat('-Z','Y').to_euler();c.sensor_fit='VERTICAL';c.angle_y=math.radians(45.5);R=sc.S.render;R.resolution_x=1080;R.resolution_y=1620;R.resolution_percentage=pct;c.dof.use_dof=True;c.dof.focus_distance=3.3;c.dof.aperture_fstop=4.
 _sk=sc.skin
-sc.skin=lambda t,r,s,sweat=.6,moles=1.:_sk(tuple(a*.72+b*.28 for a,b in zip(t,r)),r,s,1.35,moles)
+sc.skin=lambda t,r,s,sweat=.6,moles=1.:_sk(tuple(a*.80+b*.20 for a,b in zip(t,r)),r,s,1.6,moles)
 def begin(pct,spp):
-    sc.reset();sc.S=bpy.context.scene;sc.setup(spp,'/tmp/x.exr');room();table();lights();cam(pct);sc.S.view_settings.look='None';st.png('/tmp/rest.png',.30);sc.S.view_settings.look='AgX - Medium High Contrast';C=sc.S.cycles;C.adaptive_threshold=.03;C.max_bounces=7;C.transmission_bounces=5;C.sample_clamp_indirect=2
+    sc.reset();sc.S=bpy.context.scene;sc.setup(spp,'/tmp/x.exr');room();table();lights();cam(pct);sc.S.view_settings.look='None';st.png('/tmp/rest.png',.30);sc.S.view_settings.look='AgX - Medium High Contrast';C=sc.S.cycles;C.adaptive_threshold=.03;C.max_bounces=5;C.transmission_bounces=5;C.sample_clamp_indirect=2
 def shoot(fn,reg=None,spp=None):
     R=sc.S.render;R.filepath=fn;t=time.time()
     if spp:sc.S.cycles.samples=spp
@@ -139,8 +142,8 @@ if __name__=='__main__':
     if m=='test':
         begin(int(sys.argv[2]),int(sys.argv[3]));xs={k:man(k,sys.argv[4] if len(sys.argv)>4 else 'bliss',.35) for k in K};print(heads(xs));shoot('/tmp/rest.png')
     else:
-        os.makedirs(G+'rest',exist_ok=True)
+        os.makedirs(G+'rest6',exist_ok=True)
         for e in('bliss','open','ha'):
-            f=G+f'rest/{e}.png'
+            f=G+f'rest6/{e}.png'
             if os.path.exists(f):continue
-            begin(80,44 if e=='bliss' else 34);xs={k:man(k,e,.75) for k in K};json.dump(heads(xs),open(G+'rest/heads.json','w'));shoot(f,None if e=='bliss' else (.0,.42,1,.86))
+            begin(90,20 if e=='bliss' else 16);xs={k:man(k,e,.35) for k in K};json.dump(heads(xs),open(G+'rest6/heads.json','w'));shoot(f,None if e=='bliss' else (.0,.38,1,.86))

@@ -130,6 +130,12 @@ def felt(col):
     N.l(N.mix(N.ramp(a,[(.35,0.),(.7,.5)]),col,tuple(x*.55 for x in col)),p.inputs['Base Color']);p.inputs['Roughness'].default_value=1;p.inputs['Sheen Weight'].default_value=.6;p.inputs['Sheen Roughness'].default_value=.6
     N.l(N.bump(N.math('ADD',a,b),.6,.003),p.inputs['Normal']);N.l(p.outputs[0],N.out.inputs[0]);return N.m
 def skin(tone,red,seed,sweat=.6,moles=1.0):
+    """чистая мультяшная кожа"""
+    N=NT('skin');at=N.n('ShaderNodeAttribute',attribute_name='rest');v=at.outputs['Vector'];p=N.n('ShaderNodeBsdfPrincipled');o=N.n('ShaderNodeCombineXYZ');o.inputs[0].default_value=seed*3.7;v=N.mapping(v,(1,1,1),o.outputs[0])
+    big=N.noise(v,5,3,.5);c=N.mix(N.ramp(big,[(.38,0.),(.72,.30)]),tone,red);N.l(c,p.inputs['Base Color']);p.inputs['Subsurface Weight'].default_value=1;p.inputs['Subsurface Radius'].default_value=(1,.34,.18);p.inputs['Subsurface Scale'].default_value=.0040;p.inputs['Roughness'].default_value=.50;p.inputs['Specular IOR Level'].default_value=.42
+    dv=N.n('ShaderNodeTexVoronoi',feature='F1');dv.inputs['Scale'].default_value=95;N.l(v,dv.inputs['Vector']);sep=N.n('ShaderNodeSeparateColor');N.l(dv.outputs['Color'],sep.inputs[0]);dome=N.math('MULTIPLY',N.ramp(dv.outputs[0],[(0,1.),(.20,.8),(.30,0.)]),N.ramp(sep.outputs[1],[(.80,0.),(.81,1.)]))
+    p.inputs['Coat Weight'].default_value=.40*sweat;p.inputs['Coat Roughness'].default_value=.28;N.l(N.bump(dome,.6*min(1,sweat),.0022),p.inputs['Coat Normal']);N.l(p.outputs[0],N.out.inputs[0]);return N.m
+def skin0(tone,red,seed,sweat=.6,moles=1.0):
     N=NT('skin');at=N.n('ShaderNodeAttribute',attribute_name='rest');v=at.outputs['Vector'];p=N.n('ShaderNodeBsdfPrincipled')
     o=N.n('ShaderNodeCombineXYZ');o.inputs[0].default_value=seed*3.7;o.inputs[1].default_value=seed*1.3
     v=N.mapping(v,(1,1,1),o.outputs[0])

@@ -123,40 +123,46 @@ def toly():
     decal('s3_',['СЛАВА','АВТОВАЗУ'],(.93,1.505,1.66),.36,.25,(160,26,18),(236,214,150),(0,.05,0),rust=.15)
     # шайка
     AL=simple('alu',(.62,.62,.60),.35,1.,bumpk=.2,scale=20);q=sc.lathe('shaika',[(0,.0),(.12,.0),(.165,.10),(.172,.105),(.168,.108),(.158,.10),(.115,.008),(0,.008)],AL,48);q.location=(1.02,.80,.952)
+def pane(x0,x1,z0,z1,y):
+    """большое остекление: маска для живого вида из окна"""
+    kill('pane');o=sc.obj('pane',[(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)],[(0,1,2,3)],sc.emis('pane',(1,1,1),1),False);o.lightgroup='mask';WINR[0]=(x0,x1,z0,z1,y)
+    for l in [q for q in sc.S.objects if q.type=='LIGHT' and q.name.startswith('win')]:bpy.data.objects.remove(l,do_unlink=True)
+    sc.light('AREA','winL',((x0+x1)/2,y-.03,(z0+z1)/2),(0,-.6,1.1),58,(1,1,1),'win',x1-x0,z1-z0)
+WINR=[None]
 def msk():
-    """современная баня, Москва: тёмный термодуб, чёрный камень, линии света"""
-    DW=lambda n:sc.wood(n,(.030,.018,.011),(.070,.042,.026),(.120,.075,.046),0,.55,crack=.05,grain=.7)
-    BL=simple('blk',(.022,.022,.025),.30,coat=.4,bumpk=.25,scale=3.2);SL=tile('slate','xy',(.045,.047,.052),(.035,.037,.042),(.008,.008,.009),.60,.30,0,.22,off=.5,mw=.003)
-    shell(BL,BL,SL,BL);rn=random.Random(3);W1=DW('dw')
-    cx,cz,w,h=sc.WIN;Y=sc.WY;n=34
-    for i in range(n): # рейки горизонтом, над печью чёрный камень
-        z=.98+i*.055
-        if abs(z-cz)<h/2+.055:sg=((-.10,cx-w/2-.03),(cx+w/2+.03,1.32))
-        else:sg=((-.10,1.32),)
-        for a,b in sg:sc.rbox('sl',((a+b)/2,Y-.045,z),(b-a,.030,.040),W1,.003)
-    for i in range(50):sc.rbox('sl2',(1.30,-2.6+i*.085,1.45),(.03,.060,2.9),W1,.003)
-    MB=sc.NT('marb');g=MB.n('ShaderNodeNewGeometry');v=g.outputs['Position'];p=MB.n('ShaderNodeBsdfPrincipled');a=MB.noise(v,2.4,9,.62,1.6);MB.l(MB.ramp(MB.math('ABSOLUTE',MB.math('SUBTRACT',a,.5)),[(0,(.40,.30,.18)),(.004,(.09,.075,.06)),(.012,(.020,.020,.022))]),p.inputs['Base Color']);p.inputs['Roughness'].default_value=.12;MB.l(p.outputs[0],MB.out.inputs[0])
-    sc.rbox('mb',(-.71,Y-.05,1.43),(1.20,.04,2.86),MB.m,.003)
-    AB=sc.wood('abachi',(.34,.215,.125),(.50,.34,.21),(.62,.45,.30),0,.42,crack=0.,grain=.8);paint(AB,'ub','lb','ub2','lf');kill('uf','up');sc.rbox('uf',(.55,.66,.42),(1.5,.03,.86),W1,.003)
-    for i in range(14):sc.rbox('uf',(.55,.64,.05+i*.060),(1.5,.022,.045),W1,.002)
-    BK=simple('mblk',(.018,.018,.020),.35,.6);kill('cg','cp','cv','dg','dh');paint(BK,'s1','s2','s3','sb','df','pipe','pj');paint(MB.m,'br')
-    x,y,D=sc.STX,sc.STY,st.DZ
-    for zz in(.80,1.05):
-        for a in(-1,1):sc.rbox('fr_',(x,y+a*.235,zz+D),(.55,.016,.020),BK,.002);sc.rbox('fr_',(x+a*.27,y,zz+D),(.016,.48,.020),BK,.002)
-    for i in range(15):sc.rbox('fr_',(x-.26+i*.037,y-.235,.925+D),(.006,.006,.24),BK,.001)
-    lampkill();C=(1.,.62,.30)
-    glow((.61,Y-.050,.965),(1.40,.012,.012),C,16);glow((.55,.60,.862),(1.46,.010,.010),C,16);glow((.61,Y-.02,2.70),(1.42,.012,.016),C,20);glow((-.105,Y-.055,1.80),(.012,.012,1.75),C,16);glow((.1,-.47,.345),(2.4,.01,.010),C,8)
-    for a in(-1,1):sc.rbox('wf',(cx+a*(w/2+.010),Y-.05,cz),(.020,.09,h+.04),BK,.002);sc.rbox('wf',(cx,Y-.05,cz+a*(h/2+.010)),(w+.04,.09,.020),BK,.002)
-    # песочные часы и термометр-панель
-    decal('tp_',['88°'],(.83,Y-.066,2.24),.15,.11,(8,8,9),(255,176,92),border=False,rough=.1)
-    ST=simple('towel',(.78,.76,.72),.95,bumpk=.8,scale=60)
-    for i in range(3):
-        o=sc.lathe('tw_',[(0,-.12),(.048,-.12),(.055,-.11),(.055,.11),(.048,.12),(0,.12)],ST,32);o.location=((1.02,.86,1.0),(1.14,.86,1.0),(1.08,.86,1.09))[i];o.rotation_euler=(pi/2,0,0)
+    """МОСКОВСКИЙ ЛЮКС: панорама во всю стену, чёрный мрамор с золотом, латунь"""
+    MB=sc.NT('marb');g=MB.n('ShaderNodeNewGeometry');v=g.outputs['Position'];p=MB.n('ShaderNodeBsdfPrincipled');a=MB.noise(v,1.7,9,.62,1.9);b=MB.noise(v,4.2,8,.6,1.2);e=MB.math('MINIMUM',MB.math('ABSOLUTE',MB.math('SUBTRACT',a,.5)),MB.math('ADD',MB.math('ABSOLUTE',MB.math('SUBTRACT',b,.5)),.006))
+    MB.l(MB.ramp(e,[(0,(.86,.58,.22)),(.005,(.50,.33,.14)),(.013,(.035,.032,.032)),(.05,(.012,.012,.014))]),p.inputs['Base Color']);p.inputs['Roughness'].default_value=.08;p.inputs['Coat Weight'].default_value=.6;MB.l(p.outputs[0],MB.out.inputs[0]);MB=MB.m
+    GO=sc.metal('brass',(.86,.60,.26),.18,.03);BK=simple('mblk',(.015,.015,.017),.30,.6);DW=sc.wood('dw',(.060,.032,.018),(.125,.070,.038),(.20,.120,.070),0,.35,crack=0,grain=.6);cw=sc.WIN;sc.WIN=(5,5,.1,.1);shell(BK,MB,tile('slate','xy',(.030,.030,.034),(.022,.022,.026),(.10,.07,.035),.60,.60,0,.08,mw=.003),BK);sc.WIN=cw;Y=sc.WY
+    kill('W');sc.obj('W',[(-1.32,-2.75,0),(-1.32,Y+.3,0),(-1.32,Y+.3,2.86),(-1.32,-2.75,2.86)],[(0,1,2,3)],MB,False);sc.obj('W',[(1.32,-2.75,0),(1.32,Y+.3,0),(1.32,Y+.3,2.86),(1.32,-2.75,2.86)],[(0,1,2,3)],DW,False)
+    sc.obj('W',[(-1.32,-2.75,0),(1.32,-2.75,0),(1.32,Y,0),(-1.32,Y,0)],[(0,1,2,3)],tile('slate2','xy',(.030,.030,.034),(.022,.022,.026),(.10,.07,.035),.60,.60,0,.08,mw=.003),False);sc.obj('W',[(-1.32,-2.75,2.86),(1.32,-2.75,2.86),(1.32,Y,2.86),(-1.32,Y,2.86)],[(0,1,2,3)],DW,False);sc.obj('W',[(-1.32,-2.75,0),(1.32,-2.75,0),(1.32,-2.75,2.86),(-1.32,-2.75,2.86)],[(0,1,2,3)],DW,False)
+    pane(-1.32,1.32,.90,2.86,Y+.06);sc.rbox('mb',(0,Y+.02,.46),(2.64,.06,.90),MB,.002)
+    for x in(-.86,-.20,.46,1.12):sc.rbox('mu',(x,Y+.02,1.88),(.022,.05,1.98),BK,.002);sc.rbox('mug',(x,Y-.006,1.88),(.006,.006,1.98),GO,.001)
+    sc.rbox('mu',(0,Y+.02,.915),(2.64,.06,.03),GO,.002)
+    AB=sc.wood('abachi',(.36,.205,.11),(.52,.33,.19),(.64,.44,.28),0,.32,crack=0.,grain=.7);paint(AB,'ub','lb','ub2','lf');kill('uf','up');sc.rbox('uf',(.55,.66,.42),(1.5,.03,.86),MB,.003);sc.rbox('ug',(.55,.555,.885),(1.5,.012,.016),GO,.002);sc.rbox('ug',(.1,-.475,.40),(2.5,.012,.016),GO,.002)
+    kill('cg','cp','cv','dg','dh','s1','s2','s3','sb','df','pipe','pj');paint(MB,'br');x,y,D=sc.STX,sc.STY,st.DZ
+    # каменка-колонна в латуни
+    sc.rbox('sk',(x,y,.28+D),(.60,.50,.09),BK,.006);sc.rbox('sk',(x,y+.02,.76+D),(.60,.46,.17),BK,.006)
+    for a in(-1,1):sc.rbox('sk',(x+a*.235,y,.50+D),(.13,.48,.42),BK,.006);sc.rbox('gk',(x+a*.166,y-.243,.49+D),(.010,.012,.345),GO,.002)
+    sc.rbox('sk',(x,y+.20,.5+D),(.5,.05,.4),BK,.006);sc.rbox('gk',(x,y-.243,.662+D),(.342,.012,.010),GO,.002);sc.rbox('gk',(x,y-.243,.318+D),(.342,.012,.010),GO,.002)
+    for i in range(23):
+        for a in(-1,1):sc.rbox('gr',(x-.29+i*.0264,y+a*.238,.99+D),(.007,.007,.30),GO,.001)
+    for i in range(18):
+        for a in(-1,1):sc.rbox('gr',(x+a*.293,y-.225+i*.0264,.99+D),(.007,.007,.30),GO,.001)
+    for zz in(.85,1.135):
+        for a in(-1,1):sc.rbox('gr',(x,y+a*.238,zz+D),(.60,.014,.014),GO,.002);sc.rbox('gr',(x+a*.293,y,zz+D),(.014,.48,.014),GO,.002)
+    lampkill();C=(1.,.66,.34);glow((.55,.60,.862),(1.46,.010,.010),C,18);glow((.1,-.47,.345),(2.4,.01,.010),C,9);glow((0,Y-.10,2.33),(2.5,.012,.010),C,14)
+    for i,(xx,zz) in enumerate(((.10,2.02),(.27,2.16),(.44,1.98))):
+        q=sc.lathe('drop',[(0,-.085),(.030,-.075),(.044,-.04),(.036,.01),(.014,.055),(.006,.09)],sc.emis('dg_%d'%i,(1,.72,.38),13),32);q.location=(xx,1.30,zz);q.lightgroup='lamp';tube([(xx,1.30,zz+.09),(xx,1.30,2.86)],.003,GO)
+    # шампанское во льду
+    GL=simple('bott',(.012,.045,.018),.08,coat=1.);q=sc.lathe('bot',[(0,0),(.040,.0),(.042,.02),(.042,.17),(.034,.215),(.016,.265),(.0145,.32),(0,.32)],GL,40);q.location=(1.05,.86,1.02);q.rotation_euler=(.10,.28,0);q=sc.lathe('foil',[(.0165,.262),(.0155,.322),(0,.328)],GO,32);q.location=(1.05,.86,1.02);q.rotation_euler=(.10,.28,0)
+    q=sc.lathe('ved',[(0,.0),(.075,.0),(.095,.16),(.101,.165),(.097,.170),(.088,.16),(.07,.01),(0,.01)],sc.metal('silv',(.80,.80,.82),.12,.02),56);q.location=(1.06,.86,.955);rn=random.Random(5);IC=simple('icc',(.70,.84,.92),.08,coat=1.,sss=.5)
+    for i in range(14):a=rn.uniform(0,6.28);d=.07*rn.random()**.5;sc.rbox('ic',(1.06+d*math.cos(a),.86+d*math.sin(a),.955+.150+rn.uniform(0,.02)),(.032,.030,.030),IC,.005,(rn.uniform(0,3),rn.uniform(0,3),0))
 def gre():
-    """греческая баня: белёный камень, синий меандр, мраморные лежанки"""
+    """терраса над Эгейским морем: белая аркада, дорические колонны, мрамор"""
     PL=simple('plast',(.80,.78,.73),.85,bumpk=.75,scale=2.6);BLU=(.018,.10,.36)
     TF=tile('gf','xy',(.60,.55,.46),(.50,.47,.42),(.30,.26,.20),.20,.20,.15,.25,off=.5)
-    shell(PL,PL,TF,PL,arch=True);MA=sc.NT('gm');g=MA.n('ShaderNodeNewGeometry');v=g.outputs['Position'];p=MA.n('ShaderNodeBsdfPrincipled');a=MA.noise(v,2.2,9,.6,1.8);MA.l(MA.ramp(MA.math('ABSOLUTE',MA.math('SUBTRACT',a,.5)),[(0,(.42,.44,.47)),(.03,(.68,.68,.67)),(.10,(.80,.78,.74))]),p.inputs['Base Color']);p.inputs['Roughness'].default_value=.18;p.inputs['Subsurface Weight'].default_value=.3;p.inputs['Subsurface Radius'].default_value=(.02,.02,.02);MA.l(p.outputs[0],MA.out.inputs[0])
+    cw=sc.WIN;sc.WIN=(5,5,.1,.1);shell(PL,PL,TF,PL);sc.WIN=cw;MA=sc.NT('gm');g=MA.n('ShaderNodeNewGeometry');v=g.outputs['Position'];p=MA.n('ShaderNodeBsdfPrincipled');a=MA.noise(v,2.2,9,.6,1.8);MA.l(MA.ramp(MA.math('ABSOLUTE',MA.math('SUBTRACT',a,.5)),[(0,(.42,.44,.47)),(.03,(.68,.68,.67)),(.10,(.80,.78,.74))]),p.inputs['Base Color']);p.inputs['Roughness'].default_value=.18;p.inputs['Subsurface Weight'].default_value=.3;p.inputs['Subsurface Radius'].default_value=(.02,.02,.02);MA.l(p.outputs[0],MA.out.inputs[0])
     kill('ub','uf','up','ub2','lb','lf');sc.rbox('ub',(.55,1.05,.925),(1.52,1.02,.055),MA.m,.015);sc.rbox('uf',(.55,1.10,.45),(1.48,.94,.90),PL,.02);sc.rbox('lb',(.1,-.02,.43),(2.5,1.0,.05),MA.m,.015);sc.rbox('lf',(.1,.02,.2),(2.46,.94,.42),PL,.02)
     # меандр
     from PIL import Image,ImageDraw
@@ -167,7 +173,7 @@ def gre():
     N=sc.NT('mea');tc=N.n('ShaderNodeTexCoord');I=N.n('ShaderNodeTexImage');I.image=bpy.data.images.load(G+'tex/meandr.png');N.l(tc.outputs['UV'],I.inputs[0]);p=N.n('ShaderNodeBsdfPrincipled');N.l(I.outputs[0],p.inputs['Base Color']);p.inputs['Roughness'].default_value=.15;N.l(p.outputs[0],N.out.inputs[0])
     def strip(a,b,z,h):
         L=(Vector(b)-Vector(a)).length;k=L/(h*8);sc.obj('mea',[(a[0],a[1],z),(b[0],b[1],z),(b[0],b[1],z+h),(a[0],a[1],z+h)],[(0,1,2,3)],N.m,False,[(0,0),(k,0),(k,1),(0,1)])
-    Y=sc.WY-.026;strip((-1.32,Y),(1.32,Y),1.66,.10);strip((-1.315,-2.7),(-1.315,Y),1.66,.10);strip((1.315,Y),(1.315,-2.7),1.66,.10);strip((-.21,.624),(1.29,.624),.70,.085);strip((-1.1,-.456),(1.3,-.456),.27,.07)
+    Y=sc.WY-.026;strip((-1.32,Y+.0),(1.32,Y+.0),.88,.10);strip((-1.315,-2.7),(-1.315,Y),1.66,.10);strip((1.315,Y),(1.315,-2.7),1.66,.10);strip((-.21,.624),(1.29,.624),.70,.085);strip((-1.1,-.456),(1.3,-.456),.27,.07)
     # печь: белый купол-камин
     x,y,D=sc.STX,sc.STY,st.DZ;kill('cg','cp','cv','dg','dh','pipe','pj','s1','s2','s3','sb','df');f=y-.22
     paint(PL,'br');z0,z1,dw=.33+D,.65+D,.30;V=[];nn=24;R=.36
@@ -176,24 +182,33 @@ def gre():
     for s in(-1,1):sc.rbox('gb',(x+s*.165,f-.012,.49+D),(.030,.03,.36),BT,.004)
     for zz in(.32,.66):sc.rbox('gb',(x,f-.012,zz+D),(.36,.03,.030),BT,.004)
     q=sc.lathe('basin',[(.0,.80),(.24,.80),(.30,.86),(.325,.95),(.335,.955),(.335,.975),(.305,.975),(.28,.88),(.22,.83),(0,.83)],MA.m,64);q.location=(x,y,D-.02);q.scale=(1,.86,1)
-    # синие ставни
-    cx,cz,w,h=sc.WIN;yy=sc.WY-.06
-    for s in(-1,1):
-        X=cx+s*(w/2+.095)
-        for a in(-1,1):sc.rbox('sh',(X+a*.062,yy,cz-.01),(.022,.025,h),BT,.003);sc.rbox('sh',(X,yy,cz-.01+a*(h/2-.011)),(.14,.025,.022),BT,.003)
-        for i in range(11):sc.rbox('sh',(X,yy,cz-h/2+.035+i*.028),(.115,.010,.024),BT,.002,(.5,0,0))
-    sc.rbox('wb',(cx,sc.WY-.07,cz-h/2-.02),(w+.12,.15,.035),MA.m,.008)
+    # аркада на море вместо глухой стены
+    for o in [q for q in sc.S.objects if q.name.startswith('W') and q.type=='MESH' and min((v.co.y for v in q.data.vertices),default=0)>1.3]:bpy.data.objects.remove(o,do_unlink=True)
+    Y0=sc.WY;pane(-1.32,1.32,.90,2.86,Y0+.42);cxs=(-.88,-.14,.60,1.34);rr=.29;zs=1.86
+    V=[];F=[]
+    for c0 in cxs: # перемычка с арками
+        n=28
+        for i in range(n+1):
+            a=pi*i/n;X=c0+rr*math.cos(a);Z=zs+rr*math.sin(a);b=len(V);V+=[(X,Y0-.06,Z),(X,Y0-.06,2.9),(X,Y0+.20,Z)]
+            if i:F+=[(b-3,b-2,b+1,b),(b-3,b,b+2,b-1)]
+        b=len(V);xl=c0-rr;xr=c0+rr
+    sc.obj('ark',V,F,PL,False)
+    for c0 in cxs:sc.rbox('ark',(c0+.37,Y0+.07,2.38),(.165,.26,1.04),PL,.004)
+    sc.rbox('par',(0,Y0+.07,.50),(2.64,.26,.98),PL,.01);sc.rbox('par',(0,Y0+.05,1.0),(2.64,.32,.035),MA.m,.008)
+    for c0 in cxs: # колонны с каннелюрами
+        xx=c0+.37;q=sc.lathe('col',[(.082,0),(.080,.02),(.078,.40),(.066,.74),(.066,.76)],MA.m,96,lambda P,a,t:(P[0]*(1-.075*abs(math.sin(a*8))),P[1]*(1-.075*abs(math.sin(a*8))),P[2]));q.location=(xx,Y0+.05,1.02)
+        q=sc.lathe('cap',[(.066,0),(.070,.01),(.095,.045),(.098,.055),(0,.055)],MA.m,64);q.location=(xx,Y0+.05,1.78);sc.rbox('cap',(xx,Y0+.05,1.853),(.205,.24,.035),MA.m,.005);q=sc.lathe('bas',[(0,0),(.10,0),(.104,.015),(.092,.032),(.084,.04)],MA.m,64);q.location=(xx,Y0+.05,1.012)
     # бугенвиллея справа вверху
     rn=random.Random(8);PK=[simple(f'pk{i}',c,.6,sss=.4) for i,c in enumerate(((.72,.03,.25),(.60,.02,.33),(.80,.09,.33)))];GN=simple('gn',(.05,.14,.03),.5);BR=simple('brn',(.10,.06,.035),.9)
     vs=[]
     for k in range(5):
-        p_=Vector((1.28,1.42,2.66-.03*k));d=Vector((-1,-.10,-.28-.16*k)).normalized();a=[tuple(p_)]
-        for i in range(16):d=(d+Vector((rn.gauss(0,.20),rn.gauss(0,.10),rn.gauss(-.07,.16)))).normalized();p_=p_+d*.048;p_.y=min(p_.y,1.50);a.append(tuple(p_));vs.append(p_.copy())
+        p_=Vector((1.26,1.36,2.44-.03*k));d=Vector((-1,-.10,-.10-.13*k)).normalized();a=[tuple(p_)]
+        for i in range(16):d=(d+Vector((rn.gauss(0,.20),rn.gauss(0,.10),rn.gauss(-.07,.16)))).normalized();p_=p_+d*.048;p_.y=min(p_.y,1.44);a.append(tuple(p_));vs.append(p_.copy())
         tube(a,.004,BR)
     for mi,(mat,cnt,s) in enumerate(((PK[0],420,.026),(PK[1],320,.026),(PK[2],260,.024),(GN,330,.030))):
         V=[];F=[]
         for i in range(cnt):
-            c=rn.choice(vs)+Vector([rn.gauss(0,.040) for _ in range(3)]);c.y=min(c.y,1.52);d=Vector([rn.gauss(0,1) for _ in range(3)]).normalized();e=d.cross(Vector([rn.gauss(0,1) for _ in range(3)])).normalized();g_=d.cross(e);s_=s*rn.uniform(.7,1.2);b=len(V);V+=[c,c+d*s_*.5+e*s_*.42+g_*s_*.15,c+d*s_,c+d*s_*.5-e*s_*.42+g_*s_*.15];F.append((b,b+1,b+2,b+3))
+            c=rn.choice(vs)+Vector([rn.gauss(0,.040) for _ in range(3)]);c.y=min(c.y,1.46);d=Vector([rn.gauss(0,1) for _ in range(3)]).normalized();e=d.cross(Vector([rn.gauss(0,1) for _ in range(3)])).normalized();g_=d.cross(e);s_=s*rn.uniform(.7,1.2);b=len(V);V+=[c,c+d*s_*.5+e*s_*.42+g_*s_*.15,c+d*s_,c+d*s_*.5-e*s_*.42+g_*s_*.15];F.append((b,b+1,b+2,b+3))
         sc.obj('bug',V,F,mat,False)
     AM=simple('amph',(.50,.20,.09),.7,bumpk=.3,scale=9);q=sc.lathe('amph',[(0,0),(.05,.0),(.062,.02),(.085,.07),(.125,.16),(.130,.23),(.105,.30),(.055,.35),(.042,.38),(.044,.43),(.062,.45),(.055,.455),(.036,.43)],AM,48);q.location=(1.06,1.18,.955)
     for s in(-1,1):tube([(1.06+s*(.045+.075*math.sin(pi*t/10)**.8),1.18,.955+.43-.17*t/10) for t in range(11)],.011,AM)
@@ -204,7 +219,7 @@ def gre():
     tube([(-.25,1.40,2.31),(-.25,1.40,2.40),(-.25,1.53,2.40)],.006,IR)
 def per():
     """деревенская банька в Переволоках: белёная печь, занавеска, веники под потолком"""
-    A=sc.wood('pl',(.19,.125,.075),(.37,.265,.17),(.52,.395,.265),0,.75,crack=.75);AY=sc.wood('ply',(.18,.12,.07),(.35,.25,.16),(.50,.38,.25),1,.75,crack=.75);G_=simple('gap',(.02,.013,.008),1.)
+    A=simple('plb',(.17,.36,.47),.55,bumpk=.55,dirt=.9,dcol=(.42,.32,.20),scale=8);AY=simple('plb2',(.16,.34,.45),.55,bumpk=.55,dirt=.9,dcol=(.42,.32,.20),scale=8);G_=simple('gap',(.02,.013,.008),1.)
     shell(G_,G_,sc.wood('pf',(.12,.08,.05),(.27,.19,.12),(.40,.29,.19),1,.6,wet=.6),G_);cx,cz,w,h=sc.WIN;Y=sc.WY;rn=random.Random(6);z=.0;i=0
     while z<2.86:
         hh=rn.uniform(.125,.165)
@@ -257,11 +272,14 @@ if __name__=='__main__':
         t=time.time();out=G+f'exr5/bg_{k}.exr'
         if mode=='all' and os.path.exists(out):continue
         st.begin(24,out);C=sc.S.cycles;C.adaptive_threshold=.04;C.max_bounces=4;C.diffuse_bounces=3;C.glossy_bounces=3;C.sample_clamp_indirect=2
-        ROOMS[k]()
+        WINR[0]=None;ROOMS[k]()
+        if WINR[0]:
+            from bpy_extras.object_utils import world_to_camera_view as wc
+            import json;bpy.context.view_layer.update();a0,a1,b0,b1,yy=WINR[0];p0=wc(sc.S,sc.S.camera,Vector((a0,yy,b1)));p1=wc(sc.S,sc.S.camera,Vector((a1,yy,b0)));fn=G+'winr.json';d=json.load(open(fn)) if os.path.exists(fn) else {};d[k]=[p0.x,1-p0.y,p1.x-p0.x,p0.y-p1.y];json.dump(d,open(fn,'w'));print(d)
         if mode=='test':
             st.png(f'/tmp/room_{k}.png',.35);C.samples=int(os.environ.get('SPP',14));sc.S.render.resolution_percentage=int(os.environ.get('PCT',45));bpy.ops.render.render(write_still=True)
         elif mode=='clean':
-            if not os.path.exists(G+f'exr5/cl_{k}.exr'):prod.shoot(G+f'exr5/cl_{k}.exr',(0,0,1,1),15)
+            if not os.path.exists(G+f'exr5/c6_{k}.exr'):prod.shoot(G+f'exr5/c6_{k}.exr',(0,0,1,1),15)
         elif mode=='patch':prod.shoot(G+f'exr5/pt_{k}.exr',(.0,.50,.40,.74),26)
         else:proxies();prod.shoot(out,(0,0,1,1),20)
         print('ROOM',k,round(time.time()-t),flush=True)

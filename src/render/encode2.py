@@ -1,10 +1,10 @@
 """EXR → webp для новой сцены: python3 encode2.py bg main:<id>… ex:<id>…"""
 import sys,json,os,numpy as np;sys.path.insert(0,'/home/claude/game/render')
 from comp import passes,rgb,den;from PIL import Image
-G='/home/claude/game/';O=G+'exr4/';AS=G+'assets5/';os.makedirs(AS,exist_ok=True)
-SC=dict(lamp=1.,win=1.5,fire=4.);MP=G+'layout5.json'
+G='/home/claude/game/';O=G+'exr6/';AS=G+'assets6/';os.makedirs(AS,exist_ok=True)
+SC=dict(lamp=1.,win=1.5,fire=4.);MP=G+'layout6.json'
 M=json.load(open(MP)) if os.path.exists(MP) else dict(ex={})
-M['reg']=[0,.27,1,.73];M['face']=[.33,.435,.34,.28]
+M['reg']=[0,.27,1,.73];M['face']=[.32,.425,.36,.31]
 def enc(x,s): return (np.sqrt(np.clip(x,0,s)/s)*255+.5).astype(np.uint8)
 def chan(c,n): return next(c[k] for k in c if k.endswith(n))
 def save(a,name,q,sc=1):
@@ -64,13 +64,13 @@ def clean(l,a):
             ac+=bl(x*i[...,None],s)*k;w+=bl(i,s)*k
         F=ac/(w[...,None]+1e-7);fg=np.clip((x-(1-A)*B)/np.maximum(A,.05),0,F*2.2+.02);t=np.clip((A-.08)/.25,0,1);l[g][:]=np.where(A>.985,x,F*(1-t)+fg*t)
 def room(k):
-    c=passes(G+f'exr5/cl_{k}.exr');l=lights(c)
+    new=k in('msk','gre','per');pan=k in('msk','gre');c=passes(G+f'exr5/{"c6" if new else "cl"}_{k}.exr');l=lights(c)
     # мягкая тень от людей отдельным слоем: включается, когда они сели
-    kk='msk' if k=='toly' else k;b=lights(passes(G+f'exr5/bg_{kk}.exr'));q=l if kk==k else lights(passes(G+f'exr5/cl_{kk}.exr'));sm=lambda v,n:cv2.GaussianBlur(sum(v[g].mean(-1) for g in SC).astype(np.float32),(0,0),n)
+    kk='msk' if k=='toly' else k;b=lights(passes(G+f'exr5/bg_{kk}.exr'));q=l if kk==k and not new else lights(passes(G+f'exr5/cl_{kk}.exr'));sm=lambda v,n:cv2.GaussianBlur(sum(v[g].mean(-1) for g in SC).astype(np.float32),(0,0),n)
     sh=np.clip((sm(b,9)+.002)/(sm(q,9)+.002),.42,1);sh=cv2.GaussianBlur(sh,(0,0),7);yy=np.linspace(0,1,sh.shape[0])[:,None];xx=np.linspace(0,1,sh.shape[1])[None];sh=1-(1-sh)*np.clip((yy-.22)/.06,0,1)*np.clip((xx-.30)/.10,0,1)
     if k=='gre':l={g:l[g]*.70 for g in SC}
     for g,q,s in(('lamp',80,1),('win',72,.6),('fire',70,.5)): save(enc(l[g],SC[g]),f'bg_{k}_{g}',q,s)
-    z=chan(c,'ViewLayer.Depth.Z');d=np.clip(1-(z-1.2)/2.4,0,1);m=rgb(c,'Combined_mask');a=np.stack([m[...,0]*(m[...,2]>.2*m[...,0]+1e-4),m[...,1]*(m[...,2]<.3*m[...,1]+1e-4),d],-1);a[...,0]=np.where(yy>.20,sh,a[...,0]);save((np.clip(a,0,1)*255).astype(np.uint8),f'bg_{k}_aux',84,.7)
+    z=chan(c,'ViewLayer.Depth.Z');d=np.clip(1-(z-1.2)/2.4,0,1);m=rgb(c,'Combined_mask');a=np.stack([m[...,0]*(m[...,2]>.2*m[...,0]+1e-4),m[...,1]*(m[...,2]<.3*m[...,1]+1e-4),d],-1);a[...,0]=a[...,0] if pan else np.where(yy>.20,sh,a[...,0]);save((np.clip(a,0,1)*255).astype(np.uint8),f'bg_{k}_aux',84,.7)
 def main(k):
     for v in('n','b'):
         if not os.path.exists(O+f'{k}_{v}_mask.png'):continue
@@ -86,7 +86,7 @@ def main(k):
         q=lights(passes(O+f'{k}_{e}.exr'))
         for g in SC: rows[g].append(enc(q[g],SC[g]))
     save(np.concatenate([np.concatenate(rows[g],1) for g in('lamp','win','fire')],0),f'{k}f_fx',84)
-R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B')
+R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1),'W':(.02,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B',ivanp='W')
 def head(k,i,r,l,a):
     """чёткая голова поверх кадра"""
     hx,hy,_,_=json.load(open(O+f'ex_{k}_{i}_h.json'));c=passes(O+f'ex_{k}_{i}_h.exr');q=lights(c);ha=alpha(c);h,w=ha.shape;x0=hx-round(r[0]*864);y0=hy
@@ -114,6 +114,11 @@ def ex(k):
             for g in SC:
                 fl=cv2.GaussianBlur((l[g]*(a[...,None]>.9)).astype(np.float32),(0,0),5)/w_;l[g]=l[g]+fl*gp
             a=ac
+        if i==0:LG=lights(lg)
+        if i<8: # шов между телом и голенями: подводим низ тела к цвету ног
+            n=120;ab=a[-10:].mean(0);al_=la[:10].mean(0);ok=((ab>.9)&(al_>.9)).astype(np.float32);bl=lambda v:cv2.GaussianBlur(v.astype(np.float32)[None],(0,0),5)[0];fd=(np.linspace(0,1,n)**1.5)[:,None,None]
+            for g in SC:
+                num=np.stack([bl(LG[g][2:10].mean(0)[:,q]*ok) for q in range(3)],-1)+2e-4*bl(ok)[:,None];de=np.stack([bl(l[g][-10:-2].mean(0)[:,q]*ok) for q in range(3)],-1)+2e-4*bl(ok)[:,None];R_=np.where(bl(ok)[:,None]>.02,np.clip(num/(de+1e-9),.4,2.6),1.);l[g][-n:]=l[g][-n:]*(1+(R_[None]-1)*fd)
         Y,X=i//3*h,i%3*w
         for g in SC:
             q=enc(l[g][sl]*(a[sl][...,None]>.002),SC[g]);at[g][Y:Y+q.shape[0],X:X+w]=q
