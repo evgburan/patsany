@@ -60,6 +60,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #card{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;opacity:0;transition:opacity .3s;background:#120804b8;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);padding:20px}#card.v{opacity:1}
 #card .fr{padding:9px;background:linear-gradient(135deg,#5d3719,#2d1708 45%,#704521);border-radius:4px;box-shadow:0 14px 44px #000c;transform:rotate(-1.6deg)}#cimg{display:block;width:min(56vw,250px);aspect-ratio:6/7;object-fit:cover}
 #cname{font:400 clamp(40px,12vw,58px)/1 Oran,serif;margin:22px 0 8px}#ctrait{font-size:17px;line-height:1.35;max-width:19em;text-wrap:balance}#corder{margin-top:12px;font-size:14px;color:var(--amber)}#ctheme{margin-top:4px;font-size:14px;color:var(--dim)}
+#place{position:absolute;left:0;right:0;top:50%;display:grid;justify-items:center;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .5s;pointer-events:none}#place.v{opacity:1;transform:none}#place b{font:400 clamp(50px,15.5vw,92px)/.95 Oran,serif;text-shadow:0 4px 30px #000d,0 0 6px #0008}#place span{margin-top:10px;font-size:17px;font-weight:600;text-shadow:0 2px 12px #000,0 0 3px #000}
 #prank{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;font:400 clamp(46px,14.2vw,96px)/.94 Oran,serif;color:#fff2dc;text-shadow:0 0 28px #ff6a2b,0 0 90px #ff6a2b}#prank.v{opacity:1;animation:prk .09s steps(2) 5}@keyframes prk{50%{opacity:.15}}#prank span{color:var(--amber)}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;opacity:0;visibility:hidden;transition:.35s;padding:24px 20px calc(30px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#0d0502f2,#0d0502c4 48%,transparent 82%)}.scr.v{opacity:1;visibility:visible;pointer-events:auto}
 h1{font:400 clamp(76px,25vw,132px)/.86 Oran,serif;margin:0;letter-spacing:-.01em;text-shadow:0 4px 30px #000a}
@@ -71,7 +72,16 @@ h1{font:400 clamp(76px,25vw,132px)/.86 Oran,serif;margin:0;letter-spacing:-.01em
 #load{position:fixed;inset:0;background:#160b05;display:grid;place-content:center;font:400 30px Oran,serif;opacity:0;visibility:hidden;transition:.5s}#load.v{opacity:1;visibility:visible}
 #err{position:fixed;left:10px;right:10px;bottom:10px;z-index:9;display:none;background:#7d1206;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:8px;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 @media (max-height:640px){.tool .ic,.tool svg{width:58px;height:58px}.tool svg{left:10px}.tool img{width:50px;height:50px}#order{margin-bottom:6px}#toast{bottom:142px}#ph{top:113px}#phimg{width:48px;height:56px}#plate{font-size:13px;padding:3px 7px 4px}}
-@media (prefers-reduced-motion:reduce){#stones i,.tool.need:not(.on),#prank.v{animation:none}}
+#rest{position:absolute;inset:0;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;background:#1a0c05}#rest.v{opacity:1;visibility:visible}
+#rw{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:2/3;transform:translate(-50%,-50%);animation:rz 15s ease-in-out infinite alternate}@keyframes rz{0%{transform:translate(-50%,-50%) scale(1.01)}100%{transform:translate(-50.6%,-49.4%) scale(1.045)}}
+#rbase,#rst{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rst{z-index:2}
+.hd{position:absolute;opacity:0;transition:opacity .28s;background-repeat:no-repeat;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 74%,transparent);mask-image:radial-gradient(closest-side,#000 74%,transparent)}.hd.v{opacity:1}.hd.ha{z-index:1}
+.hb{position:absolute;width:20%;height:15%;z-index:3;background:none;pointer-events:auto}
+#rbub{text-wrap:balance;position:absolute;z-index:4;transform:translate(-50%,-100%) scale(.9);opacity:0;transition:.2s;background:#fdf6ea;color:#2a1608;font-weight:600;font-size:15px;line-height:1.25;padding:9px 13px;border-radius:14px;box-shadow:0 5px 20px #0008;width:max-content;max-width:210px;text-align:center;pointer-events:none}#rbub.v{opacity:1;transform:translate(-50%,-100%)}
+#rtop{position:absolute;left:0;right:0;top:0;padding:calc(20px + env(safe-area-inset-top)) 20px 50px;text-align:center;background:linear-gradient(180deg,#160a04d9,transparent);pointer-events:none}#rtop h2{font:400 clamp(34px,10vw,64px)/.95 Oran,serif;margin:0;text-shadow:0 3px 20px #000a}#rtop p{margin:8px 0 0;font-size:15px;color:var(--amber);font-weight:600}
+#rbot{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;padding:60px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#160a04e8,transparent);pointer-events:none}#rbot span{font-size:14px;color:var(--dim)}#rbot .go{margin-top:10px;pointer-events:auto}
+body.resting #hud,body.resting #toast,body.resting #bub{opacity:0!important;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#rw{animation:none}#stones i,.tool.need:not(.on),#prank.v{animation:none}}
 </style>
 </head>
 <body>
@@ -90,8 +100,10 @@ h1{font:400 clamp(76px,25vw,132px)/.86 Oran,serif;margin:0;letter-spacing:-.01em
   <div id="toast"><img id="toimg" alt=""><div><span id="toname"></span><span id="totxt"></span></div></div>
   <div id="veil"></div>
   <div id="card"><div class="fr"><img id="cimg" alt=""></div><div id="cname"></div><div id="ctrait"></div><div id="corder"></div><div id="ctheme"></div></div>
+  <div id="place"><b id="pn"></b><span id="pt"></span></div>
   <div id="prank">МОСКОВСКИЙ<span>ПРИКОЛ</span></div>
   <div class="scr" id="menu"><h1>Баня</h1><div id="mfaces"></div><p>Парь мужиков по заказу: мочалка, веник, ковш. Держи жар в золотой зоне, поддавай на камни. Тех, кто сидит сзади, можно потыкать.</p><button class="go" id="go">Затопить</button><div class="sm" id="mbest"></div></div>
+  <div id="rest" role="dialog" aria-label="Теперь отдыхаем"><div id="rw"><img id="rbase" alt="Все шестеро за столом в обнимку, с крепким чаем"><canvas id="rst"></canvas><div id="rbub" role="status"></div></div><div id="rtop"><h2>Теперь отдыхаем</h2><p id="rsub"></p></div><div id="rbot"><span>Чокнись с каждым</span><button class="go" id="rgo">Ещё заход!</button></div></div>
   <div class="scr" id="over"><p>Печь остыла</p><div class="big" id="oscore">0</div><p>Отпарено гостей: <b id="oserved">0</b></p><button class="go" id="again">Ещё раз</button><div class="sm" id="obest"></div></div>
   <button id="mute" aria-label="Звук" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fbeedb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="#fbeedb"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
 </div>

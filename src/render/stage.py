@@ -68,8 +68,10 @@ def act(key,i,n):
         return face.reach(key,sp(lean=L(4,8,w),tilt=L(4,-4,u),turn=L(6,20,w)),{'L':(mx(off('C',-.24,.36,-.16),off('C',-.34,.33,.05),u),(.8,-.2,-.6),L(60,100,w),.18),'R':(mx(off('C',.16,.36,-.20),off('C',.22,.38,-.08),w),(.8,-.2,-.6),70,.2)}),mixe('n','talk',k),(L(4,12,w),0)
     if key=='danila': # ржёт и хлопает по колену
         v=u;return face.reach(key,sp(lean=L(2,13,u),nod=L(8,-4,u),tilt=L(-4,5,w),turn=8),{'L':rest('L'),'R':(mx(off('C',.17,.33,-.26),off('C',.24,.36,.02),v),(.85,-.2,-.6),-5,.72)}),mixe('n','laugh',.55+.45*w),(6,0)
-    if key=='tim': # вытирает лоб, глядит по сторонам
-        return face.reach(key,sp(lean=L(4,-1,u),nod=L(0,8,u),turn=L(-14,14,w)),{'L':(mx(off('C',-.22,.32,.02),hd(-.075,.135,.075),u),(.9,.1,-.35),L(20,60,u),.35),'R':rest('R')}),mixe('n','wow',u*.35),(L(-12,12,w),L(0,8,u))
+    if key=='tim': # рука к сердцу, лёгкий поклон: рахмат!
+        return face.reach(key,sp(lean=L(1,8,u),nod=L(2,13,u),tilt=L(-3,4,u),turn=L(-10,8,w)),{'L':(mx(off('C',-.17,.30,-.24),off('C',-.045,.215,-.115),u),(.8,-.25,-.6),L(20,0,u),.12),'R':rest('R')}),mixe('n','wow',(1-u)*.4),(L(-10,6,w),L(4,0,u))
+    if key=='ivan': # ведро со льдом на коленях: щас будет прикол
+        return face.reach(key,sp(lean=L(4,-2,u),nod=L(6,-3,u),tilt=L(-4,5,u),turn=L(-6,6,w)),{'L':(off('C',-.120,.30,-.30),(.9,-.35,-.45),80,.22),'R':(mx(off('C',.275,.23,-.06),off('C',.250,.20,.115),u),(.55,-.05,-1.),float(__import__('os').environ.get('RL','60')),1.),}),mixe('n','laugh',.35+.5*u),(L(-8,6,w),L(4,0,u))
 def prop(key,x):
     """предмет в правой руке (модельные координаты до переноса)"""
     M=x['M'];jp=x['jp']
@@ -85,6 +87,11 @@ def prop(key,x):
         for k in range(15):
             a=-math.pi/2+math.pi*k/14;s.points[k].co=(.040+.026*math.cos(a),0,.026*math.sin(a),1)
         cu.materials.append(N.m);e=bpy.data.objects.new('ear',cu);sc.S.collection.objects.link(e);e.matrix_world=Matrix.Translation(c)@ax
+    if key=='ivan':
+        h_=hand('L');c=h_[1]+Vector((.135,.010,.0));sc.bucket(c.x,c.y,c.z-.075,.118,.155);rn=__import__('random').Random(3);N=sc.NT('ice');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.62,.80,.90,1);p.inputs['Roughness'].default_value=.12;p.inputs['Subsurface Weight'].default_value=.5;p.inputs['Subsurface Radius'].default_value=(.01,.02,.03);N.l(p.outputs[0],N.out.inputs[0])
+        for i in range(13):
+            a=rn.uniform(0,6.28);r=.085*rn.random()**.5;bpy.ops.mesh.primitive_cube_add(size=rn.uniform(.040,.058),location=(c.x+r*math.cos(a),c.y+r*math.sin(a),c.z+.058+rn.uniform(-.006,.026)),rotation=[rn.uniform(0,3) for _ in range(3)]);o=bpy.context.object;o.name='ice';q=o.modifiers.new('b','BEVEL');q.width=.005;q.segments=2;o.data.materials.append(N.m)
+        bpy.context.view_layer.update()
     if key=='danila': # тёмное с пенкой
         W,F,T,I,K=hand('R');c=F+(F-W).normalized()*.030+Vector((0,.010,.012));ax=(Vector((0,0,1))+Vector((.05,.10,0))).normalized().to_track_quat('Z','Y').to_matrix().to_4x4()
         def gm(col,r):
@@ -143,13 +150,13 @@ def front(key):
     if key=='kirill': return sp(lean=4,nod=11),{'L':(hip('L'),OUT,20,.3),'R':(hip('R'),OUT,20,.3)}
     if key=='danila': return sp(lean=0,nod=11,tilt=-4),{'L':rest('L'),'R':(off('C',.225,.30,-.10),(.9,-.2,-.6),TH,.97)}
     if key=='pasha': return sp(lean=0,nod=11,tilt=4),{'L':(off('C',-.27,.24,-.02),(.9,-.1,-.6),0,.9),'R':rest('R')}
-    if key=='tim': return sp(lean=-2,nod=12,tilt=-5),{'L':rest('L'),'R':(hd(.085,-.075,.035),(1,.15,.45),30,.35)}
+    if key=='tim': return sp(lean=-2,nod=12,tilt=-5),{'L':(hip('L'),OUT,20,.3),'R':rest('R')}
     return sp(lean=0,nod=11),R_
 def behind(key):
     """и своя поза спиной"""
     sp=face.sitpose;t={'buran':30,'kim':-34,'pasha':32,'danila':-30,'kirill':24,'tim':-36}[key];h={'L':rest('L',.25,.8),'R':rest('R',.25,.8)}
     if key=='kirill': h={'L':(hip('L'),OUT,20,.3),'R':(hip('R'),OUT,20,.3)}
-    if key=='tim': h['R']=(hd(.05,-.115,-.03),(1,.25,.35),20,.3)
+    if key=='tim': h['L']=(hip('L'),OUT,20,.3)
     if key=='danila': h['L']=(off('C',-.36,.22,.02),(.9,-.2,-.5),TH,.97)
     if key=='pasha': h['L']=(off('C',-.34,.16,.14),(1,0,-.4),0,.95)
     return sp(lean=7,nod=6,turn=t),h
@@ -205,3 +212,12 @@ if __name__=='__main__' and sys.argv[1]=='toon':
     w,h=ims[0].size;im=Image.new('RGB',(w*len(ims),h))
     for q,x in enumerate(ims):im.paste(x,(q*w,0))
     im.save(G+'cmp.png')
+
+if __name__=='__main__' and sys.argv[1]=='duo':
+    from PIL import Image
+    a=sys.argv[2:];begin(int(a[1]),'/tmp/x.png',int(a[0]),(.48,.40,1,1));keep=set(sc.S.objects);ims=[]
+    for q in a[2:]:
+        k,i=q.split(':');png('/tmp/hd.png',.2);sc.S.render.use_crop_to_border=True;x,TW=extra(k,int(i),8,'B',lod=.5);bpy.ops.render.render(write_still=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
+    w,h=ims[0].size;im=Image.new('RGB',(w*len(ims),h))
+    for q,x in enumerate(ims):im.paste(x,(q*w,0))
+    im.save(G+'cmp2.png')

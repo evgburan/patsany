@@ -1,8 +1,8 @@
 """EXR → webp для новой сцены: python3 encode2.py bg main:<id>… ex:<id>…"""
 import sys,json,os,numpy as np;sys.path.insert(0,'/home/claude/game/render')
 from comp import passes,rgb,den;from PIL import Image
-G='/home/claude/game/';O=G+'exr4/';AS=G+'assets4/';os.makedirs(AS,exist_ok=True)
-SC=dict(lamp=1.,win=1.5,fire=4.);MP=G+'layout4.json'
+G='/home/claude/game/';O=G+'exr4/';AS=G+'assets5/';os.makedirs(AS,exist_ok=True)
+SC=dict(lamp=1.,win=1.5,fire=4.);MP=G+'layout5.json'
 M=json.load(open(MP)) if os.path.exists(MP) else dict(ex={})
 M['reg']=[0,.27,1,.73];M['face']=[.33,.435,.34,.28]
 def enc(x,s): return (np.sqrt(np.clip(x,0,s)/s)*255+.5).astype(np.uint8)
@@ -52,12 +52,31 @@ def hpaste(k,v,l,m):
     c=passes(O+f'H_{k}_{v}.exr');q=lights(c);H,W=q['lamp'].shape[:2];x=round(HB[0]*1080);y=round((1-HB[3]-.27)*1620);t=hfeather(H,W);S_=(slice(y,y+H),slice(x,x+W))
     for g in SC:l[g][S_]=l[g][S_]*(1-t[...,None])+q[g]*t[...,None]
     return m
+def clean(l,a):
+    """вычитаем старый фон: контур не тянет за собой доски и работает в любом интерьере"""
+    a=a.astype(np.float32);bl=lambda q,s:cv2.GaussianBlur(q.astype(np.float32),(0,0),s);o=(a<.012).astype(np.float32);i=(a>.97).astype(np.float32);A=a[...,None]
+    for g in SC:
+        x=l[g].astype(np.float32);B=x.copy();w=np.zeros_like(a);acc=np.zeros_like(x)
+        for s,k in((5,1.),(14,.05),(40,.002)):
+            q=bl(o,s);acc+=bl(x*o[...,None],s)*k;w+=q*k
+        B=acc/(w[...,None]+1e-7);ac=np.zeros_like(x);w=np.zeros_like(a)
+        for s,k in((3,1.),(10,.03),(40,.0005)):
+            ac+=bl(x*i[...,None],s)*k;w+=bl(i,s)*k
+        F=ac/(w[...,None]+1e-7);fg=np.clip((x-(1-A)*B)/np.maximum(A,.05),0,F*2.2+.02);t=np.clip((A-.08)/.25,0,1);l[g][:]=np.where(A>.985,x,F*(1-t)+fg*t)
+def room(k):
+    c=passes(G+f'exr5/cl_{k}.exr');l=lights(c)
+    # мягкая тень от людей отдельным слоем: включается, когда они сели
+    kk='msk' if k=='toly' else k;b=lights(passes(G+f'exr5/bg_{kk}.exr'));q=l if kk==k else lights(passes(G+f'exr5/cl_{kk}.exr'));sm=lambda v,n:cv2.GaussianBlur(sum(v[g].mean(-1) for g in SC).astype(np.float32),(0,0),n)
+    sh=np.clip((sm(b,9)+.002)/(sm(q,9)+.002),.42,1);sh=cv2.GaussianBlur(sh,(0,0),7);yy=np.linspace(0,1,sh.shape[0])[:,None];xx=np.linspace(0,1,sh.shape[1])[None];sh=1-(1-sh)*np.clip((yy-.22)/.06,0,1)*np.clip((xx-.30)/.10,0,1)
+    if k=='gre':l={g:l[g]*.70 for g in SC}
+    for g,q,s in(('lamp',80,1),('win',72,.6),('fire',70,.5)): save(enc(l[g],SC[g]),f'bg_{k}_{g}',q,s)
+    z=chan(c,'ViewLayer.Depth.Z');d=np.clip(1-(z-1.2)/2.4,0,1);m=rgb(c,'Combined_mask');a=np.stack([m[...,0]*(m[...,2]>.2*m[...,0]+1e-4),m[...,1]*(m[...,2]<.3*m[...,1]+1e-4),d],-1);a[...,0]=np.where(yy>.20,sh,a[...,0]);save((np.clip(a,0,1)*255).astype(np.uint8),f'bg_{k}_aux',84,.7)
 def main(k):
     for v in('n','b'):
         if not os.path.exists(O+f'{k}_{v}_mask.png'):continue
         N=k+('f' if v=='n' else 'b');c=passes(O+f'{k}_{v}.exr');l=lights(c)
         m=hpaste(k,v,l,np.asarray(Image.open(O+f'{k}_{v}_mask.png')))
-        patch(l,m[...,3]/255.,round(.27*1620));unhole(l,m[...,3]/255.,round(.27*1620))
+        clean(l,m[...,3]/255.)
         for g,q,s in(('lamp',86,1),('win',78,.7),('fire',74,.5)): save(enc(l[g],SC[g]),f'{N}_{g}',q,s)
         nx,nz=chan(c,'ViewLayer.Normal.X'),chan(c,'ViewLayer.Normal.Z');save((np.clip(np.stack([nx*.5+.5,nz*.5+.5,nx*0],-1),0,1)*255).astype(np.uint8),f'{N}_aux',72,.5)
         save(m[...,3],f'{N}_al',82);h,w=m.shape[:2]
@@ -67,7 +86,7 @@ def main(k):
         q=lights(passes(O+f'{k}_{e}.exr'))
         for g in SC: rows[g].append(enc(q[g],SC[g]))
     save(np.concatenate([np.concatenate(rows[g],1) for g in('lamp','win','fire')],0),f'{k}f_fx',84)
-R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',misha='B')
+R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B')
 def head(k,i,r,l,a):
     """чёткая голова поверх кадра"""
     hx,hy,_,_=json.load(open(O+f'ex_{k}_{i}_h.json'));c=passes(O+f'ex_{k}_{i}_h.exr');q=lights(c);ha=alpha(c);h,w=ha.shape;x0=hx-round(r[0]*864);y0=hy
@@ -89,13 +108,19 @@ def ex(k):
                 S1=(slice(y0_,y1_),slice(X0,x1_));S2=(slice(y0_-Y0,y1_-Y0),slice(0,x1_-X0));tt=t[S2]
                 for g in SC:l[g][S1]=l[g][S1]*(1-tt[...,None])+kq[g][S2]*tt[...,None]
                 a[S1]=a[S1]*(1-tt)+ka[S2]*tt
+        if SL[k]=='A': # щели от прутьев каменки: в других банях её нет
+            X1=round(340-r[0]*864);K_=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17));ac=cv2.morphologyEx(cv2.copyMakeBorder(a.astype(np.float32),20,20,20,20,cv2.BORDER_REPLICATE),cv2.MORPH_CLOSE,K_)[20:-20,20:-20];ac=np.where(ac-a>.05,np.clip(ac*1.5,0,1),ac);ac[:,X1:]=a[:,X1:];gp=np.clip(ac-a,0,1)[...,None]
+            w_=cv2.GaussianBlur(np.where(a>.9,a,0).astype(np.float32),(0,0),5)[...,None]+1e-4
+            for g in SC:
+                fl=cv2.GaussianBlur((l[g]*(a[...,None]>.9)).astype(np.float32),(0,0),5)/w_;l[g]=l[g]+fl*gp
+            a=ac
         Y,X=i//3*h,i%3*w
         for g in SC:
             q=enc(l[g][sl]*(a[sl][...,None]>.002),SC[g]);at[g][Y:Y+q.shape[0],X:X+w]=q
         q=(a[sl]*255+.5).astype(np.uint8);aa[Y:Y+q.shape[0],X:X+w]=q
     for g,q,s in(('lamp',82,1),('win',72,.5),('fire',70,.5)): save(at[g],f'ex_{k}_{g}',q,s)
     save(aa,f'ex_{k}_al',78);px=1/(1080*.8);py=1/(1620*.8)
-    M['ex'][k]=dict(r=[r[0]+x0*px-dict(danila=.05,tim=.055,kim=.035,buran=.02).get(k,0),y0*py,w*px,h*py],leg=float(lh/h));print(k,w,h,lh,M['ex'][k])
+    M['ex'][k]=dict(r=[r[0]+x0*px-(.02 if k=='buran' else 0),y0*py,w*px,h*py],leg=float(lh/h),sh=dict(danila=.05,tim=.055,kim=.035,ivan=.05).get(k,0));print(k,w,h,lh,M['ex'][k])
 for a in sys.argv[1:]:
     if a=='bg': bg()
     else: globals()[a.split(':')[0]](a.split(':')[1])

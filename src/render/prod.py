@@ -5,7 +5,7 @@ from mathutils import Vector
 G='/home/claude/game/';O=G+'exr4/'
 R_MAIN=(0,0,1,.73);R_FACE=(.33,.285,.67,.565)
 R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};R_LEG={'P':(.10,.06,.94,.44),'A':(.02,.06,.78,.44),'B':(.50,.06,1,.44)}
-SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B')
+SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',ivan='B')
 def shoot(path,reg,spp,pct=100):
     S=sc.S;S.render.filepath=path;S.cycles.samples=spp;S.render.resolution_percentage=pct;S.render.use_border=True;S.render.use_crop_to_border=True
     S.render.border_min_x,S.render.border_min_y,S.render.border_max_x,S.render.border_max_y=reg
@@ -75,6 +75,15 @@ def go(cmd,keys):
             if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
         x,TW=st.extra('tim',0,8,'B',lod=.4);bpy.context.view_layer.update();c=wc(S,S.camera,TW@Vector(x['jp']['lowerleg01.R']));X=round(c.x*864);Y=round(c.y*1296);print('knee',X,1296-Y)
         x0,y0,x1,y1=X-80,Y-84,min(864,X+80),Y+84;shoot(O+'knee_tim.exr',((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),30,80);json.dump([x0,1296-y1],open(O+'knee_tim.json','w'))
+    if cmd=='legs': # голени без досок полка: иначе ноги утопают в досках
+        room=set(S.objects);S.render.film_transparent=True
+        for o in room:
+            if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
+            if o.name.startswith(('ub','uf')):o.hide_render=True
+        for k in keys:
+            s=SL[k];rk='P' if k=='pasha' else s;f=O+f'ex_{k}_leg.exr'
+            if os.path.exists(f):continue
+            x,TW=st.extra(k,0,8,s,lod=.3,fz=.6);shoot(f,R_LEG[rk],14,80);st.wipe(room)
     if cmd=='patch': shoot(O+'patch.exr',(.17,.55,.34,.67),40)
     if cmd=='ex':
         room=set(S.objects);S.render.film_transparent=True
@@ -87,7 +96,6 @@ def go(cmd,keys):
                 if os.path.exists(f) and os.path.exists(h):continue
                 x,TW=st.extra(k,i,8,s,lod=.8,fz=.6)
                 if not os.path.exists(f):shoot(f,R_EX[rk],10,80)
-                if i==0 and not os.path.exists(O+f'ex_{k}_leg.exr'):shoot(O+f'ex_{k}_leg.exr',R_LEG[rk],10,80)
                 from bpy_extras.object_utils import world_to_camera_view as wc
                 bpy.context.view_layer.update();c=wc(S,S.camera,TW@x['mid']);X=round(c.x*864);Y=round(c.y*1296);fs=S.camera.data.dof.aperture_fstop;S.camera.data.dof.aperture_fstop=14
                 x0,y0,x1,y1=max(0,X-104),Y-104,min(864,X+104),min(1296,Y+128);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),34,80);S.camera.data.dof.aperture_fstop=fs

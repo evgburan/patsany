@@ -199,7 +199,7 @@ def hats(x):
     R=x['R'];l=(x['co']-np.array(x['mid']))@np.array(R)/HS;q=np.abs(l[:,2]-.055)<.006;q&=(np.linalg.norm(l,axis=1)<.25)&(np.abs(l[:,0])<.092)&(l[:,1]<.040)&(l[:,1]>-.21);sl=l[q];yc=(sl[:,1].max()+sl[:,1].min())/2;sx=np.abs(sl[:,0]).max()+.003;sy=(sl[:,1].max()-sl[:,1].min())/2+.003
     lo={'kolpak':.035,'budenovka':.045,'panama':.052,'ushanka':.062,'cap':.040}[c['hatk']]
     T=R@Matrix.Rotation(math.radians(9),3,'X');up=T@Vector((0,0,1));fw=T@Vector((0,1,0));sd=T@Vector((1,0,0));ctr=x['mid']+R@Vector((0,yc,.030+lo-.004))
-    guest.HATSET=(ctr,sd,fw,up,sx,sy);guest.hat(c,o,x['co'],Vector((0,0,0)),x['jp'],x['M'],None)
+    guest.HATSET=(ctr,sd,fw,up,sx,sy);guest.hat(dict(c,txt=c.get('htxt',c['txt'])),o,x['co'],Vector((0,0,0)),x['jp'],x['M'],None)
     if c['hatk']=='cap': visor(x,ctr,sd,fw,up,sx,sy)
     if HS!=1:
         m_=Vector(x['mid']);Q=Matrix.Translation(m_)@Matrix.Scale(HS,4)@Matrix.Translation(-m_)
@@ -480,6 +480,8 @@ def knit(key,c,nk,col,trim,prn=True):
     N=sc.NT('knit');at=N.n('ShaderNodeAttribute',attribute_name='rest');cu=N.n('ShaderNodeAttribute',attribute_name='cut');p=N.n('ShaderNodeBsdfPrincipled');sx=N.n('ShaderNodeSeparateXYZ');N.l(at.outputs['Vector'],sx.inputs[0]);cf=cu.outputs['Fac']
     x_,y_,z_=sx.outputs;ang=N.math('SINE',N.math('MULTIPLY',x_,2*math.pi/.0068));nz=N.noise(at.outputs['Vector'],55,5,.6)
     cl=N.mix(N.math('MULTIPLY',nz,.35),col,tuple(v*.72 for v in col))
+    if c.get('stripe'):
+        zb=N.math('ABSOLUTE',N.math('SUBTRACT',z_,nk[2]-.205));st=N.math('GREATER_THAN',N.math('SINE',N.math('MULTIPLY',z_,2*math.pi/.030)),.15);cl=N.mix(N.math('MULTIPLY',st,N.math('GREATER_THAN',zb,.042)),cl,c['stripe'])
     if prn:
         fr=N.math('GREATER_THAN',y_,-.015);k=1/.36
         for back in(0,1):
@@ -564,5 +566,11 @@ toon('pasha',[('head/head-oval',1.2),('head/head-fat-decr',1.4),('head/head-inve
   bn=8000,cheek=.4,cl=.02,teeth=1,smile=1.05,base='grin',gs=1.22,yo=.0075,w=-1.35,m=0.,asym=E2('eye-*-opened-up',.45),H=176)
 toon('kirill',[('head/head-square',1.2),('head/head-rectangular',.4),('chin/chin-width-incr',1.2),('chin/chin-bones-incr',.8),('nose/nose-scale-vert-incr',.5),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',.7),('eyebrows/eyebrows-trans-down',1.1),('neck/neck-scale-horiz-incr',.35),('mouth/mouth-scale-horiz-incr',.6)]+two('cheek/*-cheek-bones-incr',.7),
   bn=26000,beard=.0185,cheek=.85,cl=.022,bigbrow=1,bt=1.9,m=1.35,w=1.3,teeth=1,smile=1.,base='grin',asym=E2('eye-*-opened-up',.35),H=176)
-toon('tim',[('head/head-oval',.6),('head/head-triangular',.6),('nose/nose-point-width-incr',1.1),('nose/nose-flaring-incr',1.),('nose/nose-scale-vert-incr',.4),('forehead/forehead-scale-vert-incr',.7),('neck/neck-scale-vert-incr',1.1),('neck/neck-scale-horiz-decr',.4),('mouth/mouth-lowerlip-volume-incr',.8)]+two('eyes/*-eye-scale-incr',3.1)+two('eyes/*-eye-bag-incr',.5)+two('ears/*-ear-scale-incr',.6),
+toon('tim',[('head/head-oval',.6),('head/head-triangular',.6),('nose/nose-point-width-incr',1.1),('nose/nose-flaring-incr',1.),('nose/nose-scale-vert-incr',.4),('forehead/forehead-scale-vert-incr',.7),('neck/neck-scale-vert-incr',.25),('neck/neck-scale-horiz-decr',.35),('mouth/mouth-lowerlip-volume-incr',.8)]+two('eyes/*-eye-scale-incr',3.1)+two('eyes/*-eye-bag-incr',.5)+two('ears/*-ear-scale-incr',.6),
   hl=1.7,teeth=1,m=0.,w=-.25,bt=1.1,ew=2.1,asym=E2('eye-*-opened-up',1.2)+E2('eyebrows-*-inner-up',1.6)+E2('eyebrows-*-up',1.1)+[(U_+'mouth-open',.30),(U_+'mouth-depression',.35)],H=174)
+
+# Иван с Кольского: выбрит, короткая стрижка, широкая улыбка, тёмный флис с зелёным кантом
+CH['ivan']=dict(CH['danila'],tone=(.62,.375,.265),red=(.68,.235,.165),hair=(.050,.031,.019),brow=(.075,.045,.026),iris=(.17,.24,.27),bcol=(.10,.06,.035),low=0,style='short',txt='ИВАН',num='69',robe=(.026,.032,.045),trim=(.42,.60,.12),shorts=(.05,.06,.085),hatk=None,seed=9)
+CH['ivan'].pop('glasses',None);CH['ivan'].pop('cheek',None)
+toon('ivan',[('head/head-oval',.7),('head/head-square',.45),('head/head-fat-incr',.55),('head/head-scale-vert-incr',.65),('chin/chin-width-incr',1.),('chin/chin-height-incr',.35),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',1.),('nose/nose-scale-vert-incr',.2),('forehead/forehead-scale-vert-incr',.5),('mouth/mouth-scale-horiz-incr',1.35),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-dimples-in',1.2),('neck/neck-scale-horiz-incr',.35)]+two('cheek/*-cheek-volume-incr',.6)+two('cheek/*-cheek-bones-incr',.7)+two('eyes/*-eye-scale-incr',.6)+two('ears/*-ear-scale-incr',.35),
+  hl=.9,bn=3200,beard=.0016,cl=.02,bt=1.25,m=.7,w=1.0,teeth=1,tz=.0010,smile=1.35,base='grin',cheek=.2,asym=E2('eye-*-opened-up',.15)+[(U_+'eyebrows-right-up',.5)],H=184)
