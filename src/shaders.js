@@ -10,7 +10,7 @@ const F_SCENE=`precision highp float;varying vec2 v;
 uniform vec4 uView;uniform float T;
 uniform sampler2D bL,bW,bF,bA,gL,gW,gF,gA,gM,gK,uPaint,uFoam,uEx,uFx,uBr;uniform vec3 uBear;
 uniform vec4 uReg;uniform vec3 cL,cW,cF;uniform float uHas,uBreath,uCold;
-uniform vec4 uHit;uniform vec3 uSkin,uRobe;uniform vec4 uFace;uniform vec3 uXp;uniform vec2 uSway,uSt;
+uniform vec4 uHit;uniform vec3 uSkin,uRobe;uniform vec4 uFace;uniform vec3 uXp;uniform vec2 uSway,uSt,uGp,uTurn;uniform float uLean;
 uniform vec4 uWinR;uniform vec3 uS0,uS1,uTree;uniform vec4 uWth;uniform vec4 uDoor;uniform float uFire,uSteam,uHot;uniform vec3 uBurst;uniform float uExpo;
 ${NZ}
 vec3 dec(vec3 c){return c*c;}
@@ -54,9 +54,11 @@ void main(){
     // дыхание, качание головы, дрожь от удара
     vec2 c0=vec2(.5,.72);float bz=exp(-dot((r-c0)*vec2(2.6,3.),(r-c0)*vec2(2.6,3.)));
     vec2 hc=(uFace.xy+uFace.zw*vec2(.5,.45)-uReg.xy)/uReg.zw;vec2 hq=(r-hc)*vec2(5.2,4.6);hq.y*=hq.y<0.?.62:1.;float hb=exp(-dot(hq,hq));
-    vec2 rr=r-(r-c0)*bz*uBreath*.012-vec2(0.,-.003*uBreath*bz)-uSway*hb;
+    vec2 rr=r+uGp-vec2(uLean*pow(max(0.,1.-r.y),1.3),0.)-(r-c0)*bz*uBreath*.014-vec2(0.,-.004*uBreath*bz)-uSway*hb;
+    // поворот головы: центр лица едет сильнее, контур стоит
+    vec2 hr=(r+uGp-vec2(uLean*.62,0.)-hc)*vec2(9.2,7.0);float hz2=max(0.,1.-dot(hr,hr));rr-=uTurn*hz2*hz2*(1.+.35*hz2);
     vec2 hd=r-uHit.xy;float hl=length(hd);rr+=normalize(hd+1e-4)*sin(hl*46.-uHit.z*34.)*exp(-hl*11.)*exp(-uHit.z*6.)*uHit.w*.008;
-    rr=clamp(mix(r,rr,w),.001,.999);
+    rr=clamp(rr,.001,.999);
     vec3 l=dec(texture2D(gL,rr).rgb),n=dec(texture2D(gW,rr).rgb)*1.5,f=dec(texture2D(gF,rr).rgb)*4.;vec4 a=texture2D(gA,rr);M=texture2D(gM,rr).rgb;P=texture2D(uPaint,rr);K=texture2D(gK,rr).r*w;
     // мимика
     vec2 fq=(uReg.xy+rr*uReg.zw-uFace.xy)/uFace.zw;
@@ -64,7 +66,7 @@ void main(){
       float bw=fw*uXp.z*smoothstep(.17,.25,fq.y)*smoothstep(.50,.42,fq.y);float ew=fw*uXp.y;
       if(ew>.003){vec2 e0=cq+vec2(uXp.x/3.,0.);l=mix(l,dec(texture2D(uFx,e0).rgb),ew);n=mix(n,dec(texture2D(uFx,e0+vec2(0.,1./3.)).rgb)*1.5,ew);f=mix(f,dec(texture2D(uFx,e0+vec2(0.,2./3.)).rgb)*4.,ew);}
       if(bw>.003){l=mix(l,dec(texture2D(uFx,cq).rgb),bw);n=mix(n,dec(texture2D(uFx,cq+vec2(0.,1./3.)).rgb)*1.5,bw);f=mix(f,dec(texture2D(uFx,cq+vec2(0.,2./3.)).rgb)*4.,bw);}}
-    l*=1.+.32*K;n*=1.+.25*K;L=mix(L,l,w);W=mix(W,n,w);F=mix(F,f,w);depth=mix(depth,.95,K);rn=(a.rg*2.-1.)*w;body=M.g*w*(1.-M.b);sk=smoothstep(.70,.90,M.r/max(M.g,.05));M*=w;
+    l*=1.+.32*K;n*=1.+.25*K;float wb=max(K,w*smoothstep(.34,.66,r.y));L=mix(L,l,wb);W=mix(W,n,wb);F=mix(F,f,wb);depth=mix(depth,.95,K);rn=(a.rg*2.-1.)*w;body=M.g*w*(1.-M.b);sk=smoothstep(.70,.90,M.r/max(M.g,.05));M*=w;
     if(P.r>.03){vec2 pxr=rr*vec2(1080.,1183.);vec2 wq=pxr+18.*vec2(n2(pxr/60.),n2(pxr/60.+7.));vec3 f1=texture2D(uFoam,fract(wq/205.)).rgb;f1*=f1;float fv=P.r;
     vec2 lp=pxr/62.;float lump=n2(lp)*.65+n2(lp*2.1+3.)*.35,lx=n2(lp+vec2(.10,0.))*.65+n2(lp*2.1+3.+vec2(.21,0.))*.35-lump,ly=n2(lp+vec2(0.,.10))*.65+n2(lp*2.1+3.+vec2(0.,.21))*.35-lump;
     float px=1./120.,py=1./132.;float gx=texture2D(uPaint,rr+vec2(px,0.)).r-texture2D(uPaint,rr-vec2(px,0.)).r,gy=texture2D(uPaint,rr+vec2(0.,py)).r-texture2D(uPaint,rr-vec2(0.,py)).r;

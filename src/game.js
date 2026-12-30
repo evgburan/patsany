@@ -14,21 +14,21 @@ const DEV=location.hash.indexOf('dev')>=0;
 
 /* ============ гости ============ */
 const G=[
- {id:'buran',name:'Буран',trait:'Хозяин бани. Очки за него двойные.',x2:true,order:['soap','venik','water'],need:7,skin:[0.6,0.36,0.25],robe:[0.52,0.1,0.06],hi:['Ну что, мужики, начнём?','Легкого пару!']},
- {id:'kim',name:'Ким',trait:'Товарищ Ким. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:8,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Баня, смирно!','Докладывайте обстановку.']},
+ {id:'buran',name:'Буран',trait:'Хозяин бани. Очки за него двойные.',x2:true,order:['soap','venik','water'],need:7,skin:[0.6,0.36,0.25],robe:[0.52,0.1,0.06],hi:['Парьтесь, пацаны!','Ну что, мужики, начнём?']},
+ {id:'kim',name:'Ким',trait:'Товарищ Ким. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:8,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Товарищи, начинаем.','Поддай как следует!']},
  {id:'pasha',name:'Паша3000',trait:'Железный человек, частично. Руку не мочить: коротнёт!',robot:true,order:['soap','venik','water'],need:6,skin:[0.64,0.41,0.3],robe:[0.62,0.43,0.1],hi:['Руку не мочить!','Обновился до 3000.']},
  {id:'danila',name:'Данила',trait:'Мысленно в Дублине. Размах большой, работы много.',order:['soap','venik','water'],need:9,skin:[0.66,0.41,0.3],robe:[0.38,0.6,0.62],hi:['Тёмного нет? Тогда пару.','Там есть где развернуться.']},
- {id:'kirill',name:'Кирилл',trait:'Самый дружелюбный. Крепкий, веником бей от души.',order:['soap','venik','water'],need:12,skin:[0.455,0.262,0.158],robe:[0.76,0.72,0.63],hi:['Привет, дорогие!','Жене сказал, что на час.']},
+ {id:'kirill',name:'Кирилл',trait:'Самый компанейский. Крепкий, веником бей от души.',order:['soap','venik','water'],need:12,skin:[0.455,0.262,0.158],robe:[0.76,0.72,0.63],hi:['Здорово, пацаны!','О, вся банда тут!']},
  {id:'tim',name:'Тимур',trait:'Торопится, колено бережёт. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:6,skin:[0.64,0.4,0.285],robe:[0.14,0.38,0.2],hi:['Салам, мужики! Я на пять минут.','На колено не лить!']},
 ];
 const MISHA={id:'misha',name:'Миша'};
 // у каждого свой характер: хлёстко, жарко, холодно, конец, ушёл, в лёд, сзади
 const TALK={
- buran:{hit:['Вот это по-нашему!','Хозяин одобряет!'],end:['С меня чай!','Заходите ещё, мужики!'],go:['Я тут хозяин, а меня недомыли!'],ice:['Кто воду трогал?! Моя баня!'],bg:['Чаю кому?','Баня моя, правила мои.','Дрова кто колол? Я колол.']},
- kim:{hit:['Так держать, боец!','Удар засчитан!'],end:['Парад принят. Вольно!','Объявляю благодарность.'],go:['Наряд вне очереди.','Рота, на выход.'],ice:['ТРЕВОГА! НЕ УЧЕБНАЯ!'],bg:['Товарищи, аплодисменты.','Нет, другой Ким.','План по пару перевыполнен.','На военке пар был злее.','Веник на пле-чо!']},
+ buran:{hit:['Вот это по-нашему!','Хозяин одобряет!'],end:['С меня чай!','Парьтесь, пацаны. Всех люблю.'],go:['Я тут хозяин, а меня недомыли!'],ice:['Кто воду трогал?! Моя баня!'],bg:['Парьтесь, пацаны!','Всех люблю.','Всех люблю. Не геи, если что.','Чаю кому?','Баня моя, правила мои.']},
+ kim:{hit:['Одобряю!','Принято единогласно!'],end:['Народ доволен.','Прошу занести в протокол: хорошо.'],go:['Вопрос снят с повестки.'],ice:['Кто голосовал за лёд?!'],bg:['Нет, другой Ким.','Товарищи, аплодисменты.','План по пару перевыполнен.','Слушайте, что расскажу…']},
  pasha:{hit:['Датчики в норме!','Урон поглощён.'],end:['Прошивка обновлена.','Паша3001 готов!'],go:['Ошибка 404: веник не найден.'],ice:['КОРОТИТ! КОРОТИТ!'],bg:['Хром не ржавеет. Почти.','Заряд 87 процентов.','Вторую руку тоже закажу.','Масло или мыло? Масло.','Проснись, самурай, баня стынет.']},
  danila:{hit:['Во! Большой палец вверх!','Ха-ха-ха, ещё!'],end:['Пинту этому мастеру!','Как в Дублине, только жарко.'],go:['В Дублине бы домыли.'],ice:['Ирландский дождик пошёл!'],bg:['Пена должна отстояться.','Это не пиво, это Ирландия.','В Дублине тоже сыро.','Очки запотели, кто здесь?']},
- kirill:{hit:['Спасибо, дорогой!','Отлично бьёшь, правда!'],end:['Всех обнял! Побежал, жена ждёт.','Красота! Жене расскажу.'],go:['Ничего страшного! Жена зовёт.'],ice:['Бодрит! Спасибо, друзья!'],bg:['Жена отпустила до десяти.','Сейчас, только жене отпишусь.','Кому помочь? Я быстро.','Мужики, как же я вас люблю.','Жена сказала: шапку надень.']},
+ kirill:{hit:['Во, красавчик!','Давай-давай, хорошо идёт!'],end:['Ну всё, теперь за стол!','Красота, пацаны!'],go:['Ладно, посидим в другой раз.'],ice:['О, взбодрило! Кто следующий?'],bg:['Ну что, все в сборе?','Кому подлить?','Двигайтесь, места всем хватит.','Давайте на выходные ещё раз!','А давайте споём?','Кто голодный? Я пожарю.','Жена отпустила до десяти.']},
  tim:{hit:['Яхшы! Ещё!','Ого! Только не колено!'],end:['Рахмат, мужики!','С меня чак-чак!'],go:['Мужики, я опаздываю!'],ice:['АААА! КОЛЕНО!'],bg:['Чак-чак кто будет?','Чай с молоком есть?','Колено ноет. К дождю.','Моцик у бани, гляньте, стоит?','Завёл, поехал, упал. Классика.']},
  misha:{bg:['Ррр.','Мёду бы…','Веник липовый?','Хорошо сидим.','А шубу не снимаю.']}};
 const byId=id=>id==='misha'?MISHA:G.find(g=>g.id===id),ROW={A:['buran','pasha','kirill'],B:['kim','danila','tim']},PER={buran:4.4,pasha:3.4,kirill:1.5,kim:3.6,danila:2.3,tim:4.8,misha:1.9};
@@ -190,7 +190,7 @@ let stT=0;function splashStones(){if(stT>0||mode!=='play'||prank)return;stT=.75;
 let pend=null;const RING=.92;function swing(){if(venSw<.24)return;venSw=0;pend=[ptr.x,ptr.y,Math.min(ring,RING-ring)/RING];}
 function strike(x,y,ph){if(mode!=='play')return;const A2=aim(x,y),on=!!A2;if(on){x=A2[0];y=A2[1];}const perf=ph<.11,good=ph<.25;snd.slap(on?(perf?1:.75):.35);
   if(!on){pop('мимо',x,y,'dim');combo=0;return;}
-  const r=inReg(x,y);hit.x=r[0];hit.y=r[1];hit.t=0;hit.p=perf?1:.7;face.sx=clamp((.5-x)*.10,-.010,.010)+rnd(-.003,.003);face.sy=.006;vib(perf?[22]:[10]);
+  const r=inReg(x,y);hit.x=r[0];hit.y=r[1];hit.t=0;hit.p=perf?1:.7;cam.vy+=.16;cam.vx+=rnd(-.10,.10);face.sx=clamp((.5-x)*.10,-.010,.010)+rnd(-.003,.003);face.sy=.006;vib(perf?[22]:[10]);
   for(let i=0;i<5;i++)stamp(x+rnd(-.05,.05),y+rnd(-.03,.03),rnd(.06,.10),(c,k)=>{if(mB[c]>200)red[c]=Math.min(1,red[c]+k*(perf?.20:.13));foam[c]*=1-.35*k;});
   for(let i=0;i<(perf?9:5);i++)flyL.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.35,.35),vy:rnd(-.5,.05),a:rnd(0,6),va:rnd(-7,7),s:rnd(.017,.028),l:rnd(.7,1.4),i:Math.floor(Math.random()*4)});
   for(let i=0;i<(perf?3:2);i++){const lx=x+rnd(-.07,.07),ly=y+rnd(-.05,.05);if(onBack(lx,ly)&&leaves.length<44)leaves.push({x:lx,y:ly,a:rnd(0,6.3),s:rnd(.018,.028),i:Math.floor(Math.random()*4),v:0,o:1});}
@@ -263,6 +263,11 @@ let progT=0,prgs=0;function progress(){const s=curStep();if(!s)return 0;if(s==='
 
 /* ============ кадр ============ */
 let last=performance.now(),fa=0,fn=0;
+const cam={x:0,y:0,z:0,vx:0,vy:0,tx:0,ty:0,gx:0,gy:0,n:1};
+function camTick(dt){cam.n-=dt;if(cam.n<=0){cam.n=rnd(.7,2.6);const a=Math.random();cam.gx=a<.35?0:rnd(-1,1);cam.gy=a<.35?0:rnd(-.7,.8);}
+  let gx=cam.gx,gy=cam.gy;if(ptr.d){gx=clamp((ptr.x-.5)*3.2,-1,1);gy=clamp((ptr.y-.56)*2.6,-.8,1);}if(hit.t<.4){gx=clamp((.5-hit.x)*4,-1,1);gy=.9;}if(prank&&prank.t>1.3){gx=Math.sin(T*22)*.8;gy=-.5;}
+  const k=1-Math.exp(-dt*(ptr.d||hit.t<.4?9:4.2));cam.tx+=(gx*.0260-cam.tx)*k;cam.ty+=(gy*.0190-cam.ty)*k;
+  const ax=ptr.on?(ptr.x-.5)*.010:0,ay=ptr.on?(ptr.y-.5)*.006:0;cam.vx+=((ax-cam.x)*26-cam.vx*7)*dt;cam.vy+=((ay-cam.y)*60-cam.vy*7)*dt;cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;cam.z+=((party>0?.022*Math.abs(Math.sin(T*3.75)):0)-cam.z)*Math.min(1,dt*6);}
 function mimic(dt){let i=0,w=0;const nearF=ptr.d&&Math.hypot(ptr.x-.5,(ptr.y-.55)*1.5)<.15;
   if(prank&&prank.t>1.35){i=1;w=1;}else if(hit.t<.42){i=0;w=.95;}else if(cold>.45){i=1;w=.8;}else if(tool==='soap'&&nearF){i=0;w=1;}else if(tool==='water'&&ptr.d&&ladle>0&&Math.abs(tp.x-.5)<.16){i=0;w=1;}
   else if(talkT>0){i=2;w=clamp(.55+.75*Math.sin(T*17)*Math.sin(T*6.3+1),0,1);}
@@ -270,7 +275,7 @@ function mimic(dt){let i=0,w=0;const nearF=ptr.d&&Math.hypot(ptr.x-.5,(ptr.y-.55
   if(i!==face.i){face.w-=dt*14;if(face.w<=0){face.w=0;face.i=i;}}else face.w+=clamp(w-face.w,-dt*(i===2?9:7),dt*(i===2?9:16));
   talkT-=dt;face.bt-=dt;if(face.bt<0){face.bt=Math.random()<.18?.32:rnd(1.8,4.8);face.bb=.17;}face.bb=Math.max(0,(face.bb||0)-dt);face.b=face.i===0&&face.w>.5?0:Math.sin(Math.PI*clamp(face.bb/.17,0,1));face.b=side==='b'?0:Math.min(1,face.b*1.5);
   face.sx*=1-dt*5;face.sy*=1-dt*5;pokeT-=dt;for(const k of['A','B']){const e=exT[k];if(!e)continue;exFast[k]=Math.max(0,exFast[k]-dt);exP[k]=(exP[k]+dt/PER[e.id]*(exFast[k]>0?1.8:1))%1;}}
-function step1(dt){T+=dt;mimic(dt);bearTick(dt);gagTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.07){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
+function step1(dt){T+=dt;camTick(dt);mimic(dt);bearTick(dt);gagTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.07){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
   cracT-=dt;if(cracT<0){cracT=rnd(.05,.7);snd.crack();}
   if(bubT>0&&(bubT-=dt)<=0)$('bub').classList.remove('v');if(toT>0&&(toT-=dt)<=0)$('toast').classList.remove('v');
   const play=mode==='play';temp=Math.max(42,temp-dt*(play?1.55:.3)*(1+served*.02));hot=lerp(hot,clamp((temp-45)/60,0,1),dt*1.5);steam=lerp(steam,clamp((temp-50)/75,.10,.95)*.72+burstA*.25,dt*.8);
@@ -292,13 +297,16 @@ function points(list,P,target,mul,col){let n=0;for(const w of list){if(n>=1390)b
 function draw(dt){for(let i=0;i<3;i++){cur.L[i]=lerp(cur.L[i],theme.L[i],dt*3);cur.W[i]=lerp(cur.W[i],theme.W[i],dt*3);}cur.F=lerp(cur.F,theme.F,dt*3);
   const fl=1+.10*Math.sin(T*11.3)*Math.sin(T*7.1)+.07*Math.sin(T*23.7+1.3),lampF=1+.012*Math.sin(T*50)+(prank?0:0),fk=cur.F*(.40+.36*hot)*fl;
   uploadPaint();gl.disable(gl.BLEND);
+  // живая камера: слои едут с разной скоростью
+  const px=.0085*Math.sin(T*.31)+.0050*Math.sin(T*.83)+cam.x,py=.0050*Math.sin(T*.43+1)+cam.y,zm=1.034+.012*Math.sin(T*.23)+cam.z;
+  const lay=k=>[.5+(view[0]-.5)/zm+px*k,.5+(view[1]-.5)/zm+py*k,view[2]/zm,view[3]/zm],vB=lay(.35),vE=lay(.75);
   const cl=[cur.L[0]*lampF,cur.L[1]*lampF,cur.L[2]*lampF],cf=[fk,fk*.97,fk*.94];
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbE.f);gl.viewport(0,0,fbE.w,fbE.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   if(exT.A&&exT.B){const e=PE,a=META.ex[exT.A.id],b=META.ex[exT.B.id];gl.useProgram(e.p);useQuad();[e.aL,e.aW,e.aF,e.aK].forEach((l,i)=>bindT(l,i,exT.A.t[i]));[e.cL_,e.cW_,e.cF_,e.cK].forEach((l,i)=>bindT(l,4+i,exT.B.t[i]));
-    gl.uniform4fv(e.uView,view);gl.uniform4fv(e.uRa,a.r);gl.uniform4fv(e.uRc,b.r);gl.uniform2f(e.uLg,a.leg,b.leg);{const m=party>0?.026:.007,w=party>0?7.5:2.1;gl.uniform4f(e.uSwy,m*Math.sin(T*w),party>0?.010*Math.abs(Math.sin(T*w)):0,m*Math.sin(T*w+1.1),party>0?.010*Math.abs(Math.sin(T*w+.8)):0);}gl.uniform3fv(e.uFa,exFrame('A'));gl.uniform3fv(e.uFc,exFrame('B'));gl.uniform3fv(e.uL,cl);gl.uniform3fv(e.uW,cur.W);gl.uniform3fv(e.uF,cf);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+    gl.uniform4fv(e.uView,vE);gl.uniform4fv(e.uRa,a.r);gl.uniform4fv(e.uRc,b.r);gl.uniform2f(e.uLg,a.leg,b.leg);{const m=party>0?.028:.012,w=party>0?7.5:1.9;gl.uniform4f(e.uSwy,m*Math.sin(T*w),party>0?.010*Math.abs(Math.sin(T*w)):0,m*Math.sin(T*w+1.1),party>0?.010*Math.abs(Math.sin(T*w+.8)):0);}gl.uniform3fv(e.uFa,exFrame('A'));gl.uniform3fv(e.uFc,exFrame('B'));gl.uniform3fv(e.uL,cl);gl.uniform3fv(e.uW,cur.W);gl.uniform3fv(e.uF,cf);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbS.f);gl.viewport(0,0,fbS.w,fbS.h);gl.useProgram(PS.p);useQuad();const u=PS;
   bindT(u.bL,0,tex.lamp);bindT(u.bW,1,tex.win);bindT(u.bF,2,tex.fire);bindT(u.bA,3,tex.aux);bindT(u.gL,4,(gt[side]&&gt[side].lamp)||blank);bindT(u.gW,5,(gt[side]&&gt[side].win)||blank);bindT(u.gF,6,(gt[side]&&gt[side].fire)||blank);bindT(u.gA,7,(gt[side]&&gt[side].aux)||blank);bindT(u.gM,8,(gt[side]&&gt[side].mask)||blank);bindT(u.uPaint,9,ptex);bindT(u.uFoam,10,tex.foam);bindT(u.uEx,11,fbE.t);bindT(u.uBr,14,tex.bear||blank);gl.uniform3f(u.uBear,bear.x,bear.y,party>0?7:2.2);bindT(u.gK,12,(gt[side]&&gt[side].al)||blank);bindT(u.uFx,13,(gt[side]&&gt[side].fx)||blank);
-  gl.uniform4fv(u.uView,view);gl.uniform1f(u.T,T);gl.uniform4fv(u.uReg,REG);gl.uniform3fv(u.cL,cl);gl.uniform3fv(u.cW,cur.W);gl.uniform3fv(u.cF,cf);gl.uniform1f(u.uHas,has);gl.uniform1f(u.uBreath,Math.sin(T*1.55)+.25*Math.sin(T*3.1));gl.uniform1f(u.uCold,cold);
+  gl.uniform4fv(u.uView,vB);gl.uniform2f(u.uGp,px*1.05/REG[2],py*1.05/REG[3]);gl.uniform2f(u.uTurn,cam.tx,cam.ty);gl.uniform1f(u.uLean,cam.tx*.75+.014*Math.sin(T*.9)+(party>0?.022*Math.sin(T*7.5):0));gl.uniform1f(u.T,T);gl.uniform4fv(u.uReg,REG);gl.uniform3fv(u.cL,cl);gl.uniform3fv(u.cW,cur.W);gl.uniform3fv(u.cF,cf);gl.uniform1f(u.uHas,has);gl.uniform1f(u.uBreath,Math.sin(T*1.55)+.25*Math.sin(T*3.1));gl.uniform1f(u.uCold,cold);
   gl.uniform4f(u.uHit,hit.x,hit.y,hit.t,hit.p);gl.uniform3fv(u.uSkin,guest?guest.skin:[.6,.4,.3]);gl.uniform3fv(u.uRobe,guest?guest.robe:[.6,.5,.4]);gl.uniform4fv(u.uFace,META.face);gl.uniform3f(u.uXp,face.i,face.w,face.b);gl.uniform2f(u.uSway,face.sx+.0022*Math.sin(T*.73)+.0012*Math.sin(T*1.9),face.sy+.0016*Math.sin(T*1.13));gl.uniform2f(u.uSt,META.stones[0],META.stones[1]);gl.uniform4fv(u.uWinR,META.winR);gl.uniform4fv(u.uDoor,META.doorR);gl.uniform3fv(u.uS0,theme.s0);gl.uniform3fv(u.uS1,theme.s1);gl.uniform3fv(u.uTree,theme.tree);gl.uniform4fv(u.uWth,theme.wth);
   gl.uniform1f(u.uFire,(.62+.5*hot)*fl);gl.uniform1f(u.uSteam,steam);gl.uniform1f(u.uHot,hot);gl.uniform3f(u.uBurst,burstA*Math.exp(-burstT*.35),Math.min(1.6,burstT*.55),0);gl.uniform1f(u.uExpo,theme.ex);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
