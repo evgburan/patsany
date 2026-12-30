@@ -14,6 +14,6 @@ for fam,dirn,name,w in(('Oran','@fontsource/oranienbaum/files/oranienbaum-%s-400
         src=F+dirn%sub;out=A1+f'{name}_{sub}.woff2'
         if not os.path.exists(out): subprocess.run([sys.executable,'-m','fontTools.subset',src,'--unicodes='+('U+0400-045F,U+2116' if sub=='cyrillic' else 'U+0020-007E,U+00A0,U+00AB,U+00B0,U+00BB,U+00D7,U+2013,U+2014,U+2026'),'--flavor=woff2','--output-file='+out,'--layout-features=*'],check=True)
         fonts+="@font-face{font-family:%s;font-weight:%s;font-display:swap;src:url(%s) format('woff2');unicode-range:%s}\n"%(fam,w,b(out,'font/woff2'),rng)
-js=open(G+'src/game.js').read();js=js.replace('/*SHADERS*/',open(G+'src/shaders.js').read()).replace('/*ASSETS*/',json.dumps(A)).replace('/*META*/',json.dumps(m)).replace('/*VOICES*/',open(G+'voices_ruaalberto/voices.txt').read()).replace('/*PHR*/',open(OLD+'phr.txt').read())
+js=open(G+'src/game.js').read();js=js.replace('/*SHADERS*/',open(G+'src/shaders.js').read()).replace('/*ASSETS*/',json.dumps(A)).replace('/*META*/',json.dumps(m)).replace('/*VOICES*/',open(G+'voices_ruaalberto/voices.txt').read()).replace('/*IVV*/',','.join(k+':"'+base64.b64encode(open(G+'voices_ivan/'+k+'.mp3','rb').read()).decode()+'"' for k in('hi','help'))).replace('/*PHR*/',open(OLD+'phr.txt').read())
 s=open(G+'src/index.html').read().replace('/*FONTS*/',fonts).replace('/*GAME*/',js)
 open(G+'index.html','w').write(s);open('/tmp/chk.js','w').write(js);print(len(s)/1e6,'MB')
