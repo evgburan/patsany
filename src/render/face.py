@@ -22,6 +22,7 @@ def mask(names,n):
 def two(n,k): return [(n.replace('*',s),k) for s in('l','r')]
 def ex(n,k): return [('expression/units/caucasian/'+n.replace('*',s),k) for s in(('left','right') if '*' in n else ('',))]
 EXPR={
+ 'grin':ex('mouth-corner-puller',1.15)+ex('mouth-open',.22)+ex('eye-*-slit',.35)+ex('mouth-upward-retraction',.55)+ex('mouth-retraction',.35),
  'n':ex('mouth-corner-puller',.6)+ex('eye-*-slit',.10),
  'shut':ex('eye-*-closure',1.0)+ex('eyebrows-*-down',.65)+ex('mouth-corner-puller',.75)+ex('nose-compression',.5)+ex('mouth-compression',.25),
  'wow':ex('eye-*-opened-up',.9)+ex('eyebrows-*-up',1.0)+ex('mouth-open',.75)+ex('mouth-depression',.2),
@@ -105,20 +106,20 @@ def build(key,expr='n',pose=None,at=(0,-.22),seat=.4525,look=(0,0),lod=1.,yaw=0,
     nose=np.clip(mask(['nose/nose-point-width-incr','cheek/l-cheek-volume-incr','cheek/r-cheek-volume-incr'],n)*.9,0,1)
     # система координат головы
     R=M['head'].to_3x3();EL,ER=ey['l'][0],ey['r'][0];mid=(EL+ER)/2;inv=R.inverted()
-    loc=(P-np.array(mid))@np.array(R)   # x вправо(мир), y вперёд, z вверх в осях головы
+    HS=c.get('hs',1.);loc=(P-np.array(mid))@np.array(R)/HS   # x вправо(мир), y вперёд, z вверх в осях головы
     hd=np.array(jp['head']);x,y,z=loc.T;near=np.linalg.norm(loc,axis=1)<.22
-    mth=P[lip>.5].mean(0);mz=((mth-np.array(mid))@np.array(R))[2]
+    mth=P[lip>.5].mean(0);mz=((mth-np.array(mid))@np.array(R))[2]/HS
     ax=np.abs(x)
     def ss(a,b,t): t=np.clip((t-a)/(b-a),0,1);return t*t*(3-2*t)
     # борода: челюсть, подбородок, усы, баки
-    low=mz+ (-.004 if c.get('low') else .010)
-    jaw=ss(low+.012+.35*0,low-.012,z-np.clip((ax-.030)*1.15,0,.055))*ss(-.13,-.075,z)*ss(-.105,-.075,y)
+    low=mz+ (-.004 if c.get('low') else .010);CL=c.get('cl',0.)
+    jaw=ss(low+.012+.35*0,low-.012,z-np.clip((ax-.030)*1.15,0,.055))*ss(-.13-CL,-.075-CL*.7,z)*ss(-.105,-.075,y)
     mus=ss(.030,.020,ax)*ss(mz+.004,mz+.010,z)*ss(mz+.026,mz+.017,z)
     bw=np.clip(jaw+mus*(.95 if not c.get('low') else .55),0,1)*(1-np.clip(lip*1.6,0,1))*near
-    neck=ss(-.112,-.092,z);bw*=neck;ck=c.get('cheek',1.);bw*=1-(1-ck)*ss(.026,.042,ax)*ss(mz-.050,mz-.026,z)
+    CL=c.get('cl',0.);neck=ss(-.112-CL,-.092-CL,z);bw*=neck;ck=c.get('cheek',1.);bw*=1-(1-ck)*ss(.026,.042,ax)*ss(mz-.050,mz-.026,z)
     # брови
     bz=.0215+.004*np.clip((ax-.012)/.03,0,1)-.10*np.clip(ax-.040,0,1)*1.6
-    th=(.0050 if c.get('bigbrow') else .0036)*(1-.45*np.clip((ax-.02)/.04,0,1));br=np.exp(-((z-bz-.0035*(1 if expr=='wow' else 0))/th)**2*1.0)*ss(.0085,.014,ax)*ss(.058,.046,ax)*(y>-.02)*near
+    th=c.get('bt',1.)*(.0050 if c.get('bigbrow') else .0036)*(1-.45*np.clip((ax-.02)/.04,0,1));br=np.exp(-((z-bz-.0035*(1 if expr=='wow' else 0))/th)**2*1.0)*ss(.0085,.014,ax)*ss(.058,.046,ax)*(y>-.02)*near
     aw=np.zeros(n)
     for k_,pr_ in json.load(open(D+'rigs/default_weights.mhw'))['weights'].items():
         if any(q_ in k_ for q_ in('upperarm','lowerarm','wrist','finger','metacarpal','shoulder','clavicle')):
@@ -147,22 +148,23 @@ def build(key,expr='n',pose=None,at=(0,-.22),seat=.4525,look=(0,0),lod=1.,yaw=0,
     def grow(w,num,L,rad,col,fn,k=4,rg=.3,nm='h'):
         pts,nn=sample(co,me,w,int(num*lod),c['seed']+int(L*1e5));out=[]
         for p,q in zip(pts,nn):
-            p=Vector(p);q=Vector(q);dr=fn(p,q);l=L*rnd.uniform(.55,1.15);s=[tuple(p)];a=p
+            p=Vector(p);q=Vector(q);dr=fn(p,q);l=L*HS*rnd.uniform(.55,1.15);s=[tuple(p)];a=p
             for i in range(1,k):
                 f=i/(k-1);v=(q*(.75*(1-f)+.12)+dr*(.45+f*.75)+Vector((rnd.gauss(0,.16),rnd.gauss(0,.16),rnd.gauss(0,.16)))).normalized();a=a+v*l/(k-1);s.append(tuple(a))
             out.append(s)
         guest.strands(nm,out,rad/ max(.5,lod**.5),guest.hairmat(col,rg))
     def bd(p,q):
-        l=R.transposed()@(p-mid);d=-up*1.0+sd*(l.x*4)+fw*.1
+        l=R.transposed()@(p-mid)/HS;d=-up*1.0+sd*(l.x*4)+fw*.1
         if l.z>mz: d=-up*.55+sd*math.copysign(.9,l.x if abs(l.x)>.002 else rnd.uniform(-1,1))
         return (d-q*d.dot(q)).normalized()
     if bw.max()>0: grow(wb,c['bn']*(2.4 if c['beard']>.004 else 1),c['beard'],.000085,c['bcol'],bd,4,.35)
     def bf(p,q):
-        l=R.transposed()@(p-mid);d=sd*math.copysign(1,l.x)+up*(.55-14*max(0,abs(l.x)-.02));return (d-q*d.dot(q)).normalized()
-    grow(we,1900 if c.get('bigbrow') else 1100,.0085,.000085,c['brow'],bf,4,.4)
+        l=R.transposed()@(p-mid)/HS;d=sd*math.copysign(1,l.x)+up*(.55-14*max(0,abs(l.x)-.02));return (d-q*d.dot(q)).normalized()
+    grow(we,(1900 if c.get('bigbrow') else 1100)*c.get('bt',1.),.0085*c.get('bt',1.)**.5,.000085,c['brow'],bf,4,.4)
     # ресницы: по краю века
     global LAST;LAST=ctx
     lash(ctx,ey,expr);hairdo(ctx);moles(ctx)
+    if c.get('teeth'): teeth(ctx,lip)
     if c['hatk']: hats(ctx)
     if c.get('glasses'): glasses(ctx)
     return ctx,TW,before
@@ -171,7 +173,7 @@ def finish(ctx,TW,before,extra=()):
         if o not in before and o.type!='CAMERA' and o.type!='LIGHT' and o.parent is None and o not in extra: o.matrix_world=TW@o.matrix_world
 def lash(x,ey,expr):
     import guest
-    rnd=random.Random(3);bvh=BVHTree.FromPolygons([Vector(v) for v in x['co']],[tuple(p.vertices) for p in x['me'].polygons]);R=x['R'];out=[]
+    rnd=random.Random(3);HS=x['c'].get('hs',1.);bvh=BVHTree.FromPolygons([Vector(v) for v in x['co']],[tuple(p.vertices) for p in x['me'].polygons]);R=x['R'];out=[]
     for s in 'lr':
         ce,r=ey[s]
         for i in range(70):
@@ -181,24 +183,27 @@ def lash(x,ey,expr):
                 # ищем край века сверху вниз
                 hit=None
                 for k in range(40):
-                    zz=up*(.0115-k*.0005);o=ce+R@Vector((sx,.06,zz));h=bvh.ray_cast(o,R@Vector((0,-1,0)))
+                    zz=up*(.0115-k*.0005)*HS*x['c'].get('ew',1.);o=ce+R@Vector((sx,.06*HS,zz));h=bvh.ray_cast(o,R@Vector((0,-1,0)))
                     if h[0] is None: continue
                     depth=(R.transposed()@(h[0]-ce)).y
                     es=r*r-sx*sx-zz*zz
                     if es>0 and depth<math.sqrt(es)-.0004: break
                     hit=h[0]
                 if hit is None: continue
-                d=(R@Vector((u*.45,.9,up*.55))).normalized();e=(R@Vector((u*.5,.45,up*1.0))).normalized();l=L*rnd.uniform(.7,1.1)*(1-.3*abs(u));out.append([tuple(hit),tuple(hit+d*l*.45),tuple(hit+d*l*.65+e*l*.4)])
+                d=(R@Vector((u*.45,.9,up*.55))).normalized();e=(R@Vector((u*.5,.45,up*1.0))).normalized();l=L*HS*rnd.uniform(.7,1.1)*(1-.3*abs(u));out.append([tuple(hit),tuple(hit+d*l*.45),tuple(hit+d*l*.65+e*l*.4)])
     if out: guest.strands('lash',out,.000055,guest.hairmat((.012,.008,.006),.4))
 def hats(x):
     import guest
     # guest.hat ожидает вид со спины: текст кладём на лоб
-    c=x['c'];o=x['ob'];guest.CAMLOCAL=Vector(x['mid'])+x['R']@Vector((0,2,.12))
-    R=x['R'];l=(x['co']-np.array(x['mid']))@np.array(R);q=np.abs(l[:,2]-.055)<.006;q&=(np.linalg.norm(l,axis=1)<.25)&(np.abs(l[:,0])<.092)&(l[:,1]<.040)&(l[:,1]>-.21);sl=l[q];yc=(sl[:,1].max()+sl[:,1].min())/2;sx=np.abs(sl[:,0]).max()+.003;sy=(sl[:,1].max()-sl[:,1].min())/2+.003
+    c=x['c'];o=x['ob'];guest.CAMLOCAL=Vector(x['mid'])+x['R']@Vector((0,2,.12));HS=c.get('hs',1.);bef=set(sc.S.objects)
+    R=x['R'];l=(x['co']-np.array(x['mid']))@np.array(R)/HS;q=np.abs(l[:,2]-.055)<.006;q&=(np.linalg.norm(l,axis=1)<.25)&(np.abs(l[:,0])<.092)&(l[:,1]<.040)&(l[:,1]>-.21);sl=l[q];yc=(sl[:,1].max()+sl[:,1].min())/2;sx=np.abs(sl[:,0]).max()+.003;sy=(sl[:,1].max()-sl[:,1].min())/2+.003
     lo={'kolpak':.035,'budenovka':.045,'panama':.052,'ushanka':.062,'cap':.040}[c['hatk']]
     T=R@Matrix.Rotation(math.radians(9),3,'X');up=T@Vector((0,0,1));fw=T@Vector((0,1,0));sd=T@Vector((1,0,0));ctr=x['mid']+R@Vector((0,yc,.030+lo-.004))
     guest.HATSET=(ctr,sd,fw,up,sx,sy);guest.hat(c,o,x['co'],Vector((0,0,0)),x['jp'],x['M'],None)
     if c['hatk']=='cap': visor(x,ctr,sd,fw,up,sx,sy)
+    if HS!=1:
+        m_=Vector(x['mid']);Q=Matrix.Translation(m_)@Matrix.Scale(HS,4)@Matrix.Translation(-m_)
+        for q_ in set(sc.S.objects)-bef:q_.matrix_world=Q@q_.matrix_world
 def hairs(x):
     import guest
     c=x['c'];co=x['co'];me=x['me'];R=x['R'];mid=np.array(x['mid']);l=(co-mid)@np.array(R);X_,Y_,Z_=l.T;d=np.linalg.norm(l-np.array([0,-.075,.02]),axis=1);rnd=random.Random(2)
@@ -218,23 +223,23 @@ def hairs(x):
         out.append(s)
     guest.strands('hair',out,.00007 if not c.get('long') else .000075,guest.hairmat(c['hair'],.3))
 def glasses(x):
-    c=x['c'];R=x['R'];EL,ER=x['ey']['l'][0],x['ey']['r'][0];mid=x['mid'];sep=(EL-ER).length/2;yo=.030
+    c=x['c'];R=x['R'];EL,ER=x['ey']['l'][0],x['ey']['r'][0];mid=x['mid'];HS=c.get('hs',1.);sep=(EL-ER).length/2/HS;yo=.030+c.get('yo',0.)
     N=sc.NT('gl');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.008,.008,.009,1);p.inputs['Roughness'].default_value=.18;N.l(p.outputs[0],N.out.inputs[0])
     G=sc.NT('lens');gb=G.n('ShaderNodeBsdfTransparent');gg=G.n('ShaderNodeBsdfGlossy');gg.inputs['Roughness'].default_value=.02;fr=G.n('ShaderNodeFresnel');fr.inputs[0].default_value=1.45;ms=G.n('ShaderNodeMixShader');G.l(fr.outputs[0],ms.inputs[0]);G.l(gb.outputs[0],ms.inputs[1]);G.l(gg.outputs[0],ms.inputs[2]);G.l(ms.outputs[0],G.out.inputs[0])
     def tube(pts,r,cyc=False,nm='t'):
-        cu=bpy.data.curves.new(nm,'CURVE');cu.dimensions='3D';cu.bevel_depth=r;cu.bevel_resolution=4;s=cu.splines.new('POLY');s.points.add(len(pts)-1)
+        cu=bpy.data.curves.new(nm,'CURVE');cu.dimensions='3D';cu.bevel_depth=r*HS;cu.bevel_resolution=4;s=cu.splines.new('POLY');s.points.add(len(pts)-1)
         for i,q in enumerate(pts): s.points[i].co=(*q,1)
         s.use_cyclic_u=cyc;cu.materials.append(N.m);o=bpy.data.objects.new(nm,cu);sc.S.collection.objects.link(o)
-    W=lambda a,b,z:mid+R@Vector((a,b,z))
-    rx,rz=(.0262,.0236) if c['glasses']=='round' else (.0288,.0194);e=2.1 if c['glasses']=='round' else 4.2
+    W=lambda a,b,z:mid+R@(Vector((a,b,z))*HS)
+    rx,rz=(.0262,.0236) if c['glasses']=='round' else (.0288,.0194);rx*=c.get('gs',1.);rz*=c.get('gs',1.);e=2.1 if c['glasses']=='round' else 4.2
     for s in(-1,1):
-        cx=s*(sep*1.05);ring=[]
+        cx=s*max(sep*1.05,rx+.0030);ring=[]
         for i in range(56):
             a=i/56*2*math.pi;ca,sa=math.cos(a),math.sin(a);q=(abs(ca)**e+abs(sa)**e)**(-1/e);ring.append(W(cx+ca*q*rx,yo-.0035*((ca*q*rx+s*.010)/.03)**2*1.2,-.002+sa*q*rz-(.0012 if sa<0 else 0)))
         tube(ring,.0018 if c['glasses']=='round' else .0028,True)
         me=bpy.data.meshes.new('lens');me.from_pydata([tuple(q) for q in ring],[],[tuple(range(56))]);o=bpy.data.objects.new('lens',me);sc.S.collection.objects.link(o);me.materials.append(G.m);o.visible_shadow=False
         tube([W(cx+s*rx*.97,yo-.004,.006),W(cx+s*(rx+.006),yo-.008,.007),W(s*(sep+rx+.013),yo-.05,.007),W(s*(sep+rx+.014),yo-.115,.002)],.0017)
-    b=sep*1.05-rx;tube([W(-b*1.02,yo+.000,.003),W(-b*.4,yo+.0035,.0065),W(b*.4,yo+.0035,.0065),W(b*1.02,yo+.000,.003)],.0017)
+    b=max(sep*1.05,rx+.0030)-rx;tube([W(-b*1.02,yo+.000,.003),W(-b*.4,yo+.0035,.0065),W(b*.4,yo+.0035,.0065),W(b*1.02,yo+.000,.003)],.0017)
 def sitpose(lean=4,armL=(20,30),armR=(20,30),fore=(52,52),inn=(26,26),tilt=0,turn=0,nod=0,sp=8,extra=None):
     p={'root':[(X,3)],'spine05':[(X,-lean*.3)],'spine04':[(X,-lean*.3)],'spine03':[(X,-lean*.25),(Z,turn*.2)],'spine02':[(X,-lean*.15),(Z,turn*.1)],'spine01':[(X,0),(Z,turn*.1)],
        'neck01':[(X,-2)],'neck02':[(Y,tilt*.4),(Z,turn*.2)],'neck03':[(Y,tilt*.3),(Z,turn*.2)],'head':[(X,-3+nod),(Y,tilt*.3),(Z,turn*.3)]}
@@ -388,7 +393,7 @@ def reach(key,pose,hands):
     for s,sg in(('L',-1),('R',1)):
         for k in('upperarm01.','lowerarm01.','upperarm02.','lowerarm02.','wrist.'):pose.pop(k+s,None)
     M=fk(sk,pose);jp=lambda k:M[k]@sk[k][1]
-    A=dict(C=(jp('upperarm01.L')+jp('upperarm01.R'))/2,head=jp('head'),HR=M['head'].to_3x3(),kneeL=jp('lowerleg01.L'),kneeR=jp('lowerleg01.R'),hipL=jp('upperleg01.L'),hipR=jp('upperleg01.R'),shL=jp('upperarm01.L'),shR=jp('upperarm01.R'))
+    A=dict(HS=c.get('hs',1.),C=(jp('upperarm01.L')+jp('upperarm01.R'))/2,head=jp('head'),HR=M['head'].to_3x3(),kneeL=jp('lowerleg01.L'),kneeR=jp('lowerleg01.R'),hipL=jp('upperleg01.L'),hipR=jp('upperleg01.R'),shL=jp('upperarm01.L'),shR=jp('upperarm01.R'))
     for s,(tg,pole,roll,curl) in hands.items():
         sg=-1 if s=='L' else 1;W=tg(A);S0,E0,W0=sk['upperarm01.'+s][1],sk['lowerarm01.'+s][1],sk['wrist.'+s][1]
         S=jp('upperarm01.'+s);a,b=(E0-S0).length,(W0-E0).length;d=W-S;L=min(d.length,(a+b)*.985);dn=d.normalized();W=S+dn*L
@@ -416,13 +421,13 @@ def scalp(c,l):
     w=_ss(-.004,.005,Z_-zl);w[(np.abs(X_)>.080)&(Z_<.034)&(Y_>-.13)]=0;w[np.linalg.norm(l-np.array([0,-.08,.02]),axis=1)>.19]=0;return w
 def hairdo(x):
     import guest
-    c=x['c'];st=c['style'];co=x['co'];me=x['me'];R=x['R'];mid=np.array(x['mid']);l=(co-mid)@np.array(R);w=x['wsc'].astype(float).copy();rnd=random.Random(c['seed']*7)
+    c=x['c'];st=c['style'];co=x['co'];me=x['me'];R=x['R'];mid=np.array(x['mid']);HS=c.get('hs',1.);l=(co-mid)@np.array(R)/HS;w=x['wsc'].astype(float).copy();rnd=random.Random(c['seed']*7)
     if c['hatk']: w*=1-_ss(.045,.060,l[:,2])
     if w.sum()<=0:return
     N={'fade':46000,'tousle':38000,'long':21000,'spiky':42000,'messy':40000,'buzz':30000,'short':36000}[st];pts,nn=sample(co,me,w,int(N*x['lod']),5);up=R@Vector((0,0,1));sd=R@Vector((1,0,0));fw=R@Vector((0,1,0));out=[]
     k={'long':11,'buzz':3}.get(st,6);bv=BVHTree.FromPolygons([Vector(v) for v in co],x['polys']) if st=='long' else None;S0=c['seed']*4.1
     for p,q in zip(pts,nn):
-        p=Vector(p);q=Vector(q).normalized();L_=R.transposed()@(p-Vector(mid));lx,ly,lz=L_;t=float(_ss(.040,.078,lz));cl=Vector([noise.noise(Vector((lx*70+j*9,ly*70,lz*70+S0))) for j in range(3)]);a=p;s=[tuple(p)];g=Vector([rnd.gauss(0,.10) for _ in range(3)])
+        p=Vector(p);q=Vector(q).normalized();L_=R.transposed()@(p-Vector(mid))/HS;lx,ly,lz=L_;t=float(_ss(.040,.078,lz));cl=Vector([noise.noise(Vector((lx*70+j*9,ly*70,lz*70+S0))) for j in range(3)]);a=p;s=[tuple(p)];g=Vector([rnd.gauss(0,.10) for _ in range(3)])
         if st=='long':
             sg=1 if lx>.012 else -1;ln=.175*rnd.uniform(.80,1.08);off=rnd.uniform(.002,.013);front=float(_ss(-.10,.0,ly))
             for i in range(1,k):
@@ -439,7 +444,7 @@ def hairdo(x):
             elif st=='fade': ln=.0035+.0135*t;d0=q*.55+fw*.65*t-up*.35*(1-t)+cl*.25
             elif st=='buzz': ln=.0060+.003*t;d0=q*.6+fw*.3-up*.25
             else: ln=.010+.014*t;d0=q*.45+fw*.5*t-up*.6*(1-t)-fw*.2*(1-t)+cl*.3
-            ln*=rnd.uniform(.65,1.1)
+            ln*=HS*c.get('hl',1.)*rnd.uniform(.65,1.1)
             for i in range(1,k):
                 f=i/(k-1);v=(d0*(.5+.5*f)+q*(.6*(1-f))+g*.8+(-up*.35*f*t if st in('messy','tousle') else Vector((0,0,0)))).normalized();a=a+v*ln/(k-1);s.append(tuple(a))
         out.append(s)
@@ -447,10 +452,10 @@ def hairdo(x):
 def moles(x):
     c=x['c'];R=x['R'];bv=BVHTree.FromPolygons([Vector(v) for v in x['co']],x['polys'])
     for a,b in c.get('moles',()):
-        h=bv.ray_cast(x['mid']+R@Vector((a*1.35,.20,b)),(R@Vector((-a*.35,-.20,0))).normalized())
+        h=bv.ray_cast(x['mid']+R@Vector((a*1.35,.20,b))*c.get('hs',1.),(R@Vector((-a*.35,-.20,0))).normalized())
         if h[0] is None:continue
         N=sc.NT('mole');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.075,.030,.018,1);p.inputs['Roughness'].default_value=.5;N.l(p.outputs[0],N.out.inputs[0])
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=h[0]);o=bpy.context.object;o.name='mole';o.rotation_euler=h[1].to_track_quat('Z','Y').to_euler();o.scale=(.0014,.0013,.0005);o.data.materials.append(N.m)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=h[0]);o=bpy.context.object;o.name='mole';o.rotation_euler=h[1].to_track_quat('Z','Y').to_euler();o.scale=(.0014*c.get('hs',1.),.0013*c.get('hs',1.),.0006*c.get('hs',1.));o.data.materials.append(N.m)
 def visor(x,ctr,sd,fw,up,sx,sy):
     V=[];F=[];n=36;m=8;c=x['c']
     for i in range(n+1):
@@ -467,7 +472,7 @@ def label(key,back):
     def put(t,cy,w,hm):
         f=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf',400);f.set_variation_by_axes([850]);b=d.textbbox((0,0),t,font=f);k=min(w*S/(b[2]-b[0]),hm*S/(b[3]-b[1]))
         f=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf',int(400*k));f.set_variation_by_axes([850]);b=d.textbbox((0,0),t,font=f);d.text((S/2-(b[0]+b[2])/2,cy*S-(b[1]+b[3])/2),t,font=f,fill=255)
-    nm='ПАША' if key=='pasha' else c['txt']
+    nm='ПАША' if key.startswith('pasha') else c['txt']
     if back: put(nm,.30,.56,.11);put(c['num'],.60,.66,.36)
     else: put(nm,.50,.56,.12)
     im.save(fn);return fn
@@ -530,3 +535,34 @@ def wear(x,key):
     shell('robe',tors,cutV,.0045,3,.0042,knit(key,c,nk,c['robe'],c['trim']))
     leg=(g['s']<.6)&(g['a']<.1)&(RV[:,2]<pz+.14)&(cutS(RV)>-.06)&((g['l']>.05)|(RV[:,2]>hipz[2]-.12))
     shell('robe2',leg,cutS,.0095,7,.0050,knit(key,c,nk,c['shorts'],c['trim'],False),.012)
+
+def teeth(x,lip):
+    """верхний и нижний ряд зубов за губами"""
+    c=x['c'];HS=c.get('hs',1.);R=x['R'];P=x['P'];mid=x['mid'];m=np.array(P[lip>.5]);l=(m-np.array(mid))@np.array(R)/HS;yf=np.percentile(l[:,1],70);n_=len(P);lu=mask(['mouth/mouth-upperlip-volume-incr'],n_)>.45;ld=mask(['mouth/mouth-lowerlip-volume-incr'],n_)>.45;lf=lambda q:(P[q]-np.array(mid))@np.array(R)/HS;a_=lf(lu);b_=lf(ld);uz=np.percentile(a_[np.abs(a_[:,0])<.010][:,2],12);lz=np.percentile(b_[np.abs(b_[:,0])<.010][:,2],88);yu=np.median(a_[np.abs(a_[:,0])<.012][:,1]);yl=np.percentile(b_[np.abs(b_[:,0])<.012][:,1],25);w=(l[:,0].max()-l[:,0].min())/2
+    N=sc.NT('tooth');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.78,.72,.60,1);p.inputs['Roughness'].default_value=.18;p.inputs['Subsurface Weight'].default_value=.3;p.inputs['Subsurface Radius'].default_value=(.003,.002,.0015);N.l(p.outputs[0],N.out.inputs[0])
+    W_=[.0043,.0034,.0038,.0035,.0034,.0036]
+    for up in(1,-1):
+        for s in(-1,1):
+            t=c.get('gap',0)*(up>0)
+            for i,wd in enumerate(W_):
+                wd=wd*(1 if up>0 else .72);xc=t+wd;t+=2*wd+.0002;yy=(yu-.0062 if up>0 else yl-.0085)-(xc/.026)**2*.014;H=(.0050 if i<1 else .0045)*(1 if up>0 else .8);zc=(uz-.0012 if up>0 else lz-.0034)-(0 if up>0 else 0)+(xc/.026)**2*.0045*(1 if 'corner' else 0)
+                bpy.ops.mesh.primitive_cube_add(size=2);o=bpy.context.object;o.name='tooth';o.matrix_world=Matrix.Translation(mid+R@(Vector((s*xc,yy,zc))*HS))@R.to_4x4()@Matrix.Rotation(-s*math.atan(xc*.024/.026**2),4,'Z')@Matrix.Diagonal((wd*HS,.0030*HS,H*HS,1))
+                b=o.modifiers.new('b','BEVEL');b.width=.0011*HS;b.segments=3;o.data.materials.append(N.m)
+                for f in o.data.polygons:f.use_smooth=True
+
+def toon(key,sh,hs=1.45,**k):
+    a=CH[key];a.pop('asym',None);a['sh']=sh+[('HEAD',hs)];a['hs']=hs;a.update(k)
+U_='expression/units/caucasian/'
+def E2(n,v): return [(U_+n.replace('*','left'),v),(U_+n.replace('*','right'),v)]
+toon('buran',[('head/head-rectangular',1.3),('head/head-scale-vert-incr',1.1),('head/head-scale-horiz-incr',.25),('chin/chin-width-incr',1.5),('chin/chin-height-incr',.9),('chin/chin-prominent-incr',.8),('chin/chin-cleft-incr',.9),('nose/nose-scale-vert-incr',.9),('nose/nose-volume-incr',.6),('nose/nose-point-width-incr',.6),('forehead/forehead-scale-vert-incr',.8),('mouth/mouth-scale-horiz-incr',1.1),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-dimples-in',1.2),('eyebrows/eyebrows-trans-down',.7)]+two('eyes/*-eye-scale-incr',.9)+two('eyes/*-eye-bag-incr',.9)+two('cheek/*-cheek-bones-incr',.8),
+  hair=(.30,.205,.105),hl=.80,tz=.0016,m=.35,w=0.,bn=14000,beard=.0085,cheek=.6,cl=.034,teeth=1,gap=.0005,smile=1.1,base='grin',asym=E2('eye-*-opened-up',.2),H=173)
+toon('kim',[('head/head-round',1.4),('head/head-fat-incr',1.3),('forehead/forehead-scale-vert-incr',.45),('head/head-scale-horiz-incr',.5),('head/head-scale-vert-decr',.35),('nose/nose-scale-vert-decr',.4),('nose/nose-point-width-incr',1.3),('nose/nose-point-up',.6),('mouth/mouth-dimples-in',1.),('mouth/mouth-scale-horiz-incr',.4),('neck/neck-double-incr',.7)]+two('cheek/*-cheek-volume-incr',1.4)+two('eyes/*-eye-scale-incr',.8),
+  bn=15000,beard=.0085,cheek=.2,cl=.012,teeth=1,smile=1.2,bt=1.25,w=.9,asym=[(U_+'eye-right-opened-up',.35),(U_+'eye-left-slit',.6),(U_+'eye-left-closure',.45),(U_+'eyebrows-left-down',.8),(U_+'eyebrows-right-extern-up',1.3),(U_+'eyebrows-right-up',.7)],H=168)
+toon('danila',[('head/head-round',2.),('head/head-fat-incr',1.9),('head/head-scale-horiz-incr',.6),('neck/neck-double-incr',1.8),('nose/nose-point-width-incr',1.2),('nose/nose-scale-vert-decr',.45),('nose/nose-point-up',.6),('mouth/mouth-dimples-in',1.1),('chin/chin-height-decr',.5)]+two('cheek/*-cheek-volume-incr',2.1)+two('eyes/*-eye-scale-incr',.8),
+  red=(.76,.20,.14),bn=7000,w=2.7,teeth=1,smile=1.15,base='grin',gs=1.12,yo=.0085,cl=.010,H=175)
+toon('pasha',[('head/head-oval',1.2),('head/head-fat-decr',1.4),('head/head-invertedtriangular',.5),('head/head-scale-vert-incr',.7),('nose/nose-scale-vert-incr',1.),('nose/nose-scale-depth-incr',1.2),('nose/nose-hump-incr',.7),('nose/nose-point-down',.4),('chin/chin-prominent-incr',.9),('chin/chin-width-decr',.4),('mouth/mouth-laugh-lines-in',1.6),('mouth/mouth-scale-horiz-incr',.9),('neck/neck-scale-vert-incr',1.2),('neck/neck-scale-horiz-decr',.6)]+two('ears/*-ear-wing-incr',1.7)+two('ears/*-ear-scale-incr',1.5)+two('cheek/*-cheek-bones-incr',1.1)+two('cheek/*-cheek-inner-decr',.7)+two('eyes/*-eye-scale-incr',.9),
+  bn=8000,cheek=.4,cl=.02,teeth=1,smile=1.05,base='grin',gs=1.22,yo=.0075,w=-1.35,m=0.,asym=E2('eye-*-opened-up',.45),H=176)
+toon('kirill',[('head/head-square',1.2),('head/head-rectangular',.4),('chin/chin-width-incr',1.2),('chin/chin-bones-incr',.8),('nose/nose-scale-vert-incr',.5),('nose/nose-volume-incr',.8),('nose/nose-point-width-incr',.7),('eyebrows/eyebrows-trans-down',1.1),('neck/neck-scale-horiz-incr',.35),('mouth/mouth-scale-horiz-incr',.6)]+two('cheek/*-cheek-bones-incr',.7),
+  bn=26000,beard=.0185,cheek=.85,cl=.022,bigbrow=1,bt=1.9,m=1.35,w=1.3,teeth=1,smile=1.,base='grin',asym=E2('eye-*-opened-up',.35),H=176)
+toon('tim',[('head/head-oval',.6),('head/head-triangular',.6),('nose/nose-point-width-incr',1.1),('nose/nose-flaring-incr',1.),('nose/nose-scale-vert-incr',.4),('forehead/forehead-scale-vert-incr',.7),('neck/neck-scale-vert-incr',1.1),('neck/neck-scale-horiz-decr',.4),('mouth/mouth-lowerlip-volume-incr',.8)]+two('eyes/*-eye-scale-incr',3.1)+two('eyes/*-eye-bag-incr',.5)+two('ears/*-ear-scale-incr',.6),
+  hl=1.7,teeth=1,m=0.,w=-.25,bt=1.1,ew=2.1,asym=E2('eye-*-opened-up',1.2)+E2('eyebrows-*-inner-up',1.6)+E2('eyebrows-*-up',1.1)+[(U_+'mouth-open',.30),(U_+'mouth-depression',.35)],H=174)

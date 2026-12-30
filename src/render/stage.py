@@ -49,7 +49,7 @@ def thigh(s,t=.62,up=.115,out=.0):
     sg=-1 if s=='L' else 1
     return lambda A:A['hip'+s].lerp(A['knee'+s],t)+V(sg*out,0,up)
 def off(k,x,y,z): return lambda A:A[k]+V(x,y,z)
-def hd(x,y,z): return lambda A:A['head']+A['HR']@V(x,y,z)
+def hd(x,y,z): return lambda A:A['head']+A['HR']@(V(x,y,z)*A['HS'])
 def mx(a,b,t): return lambda A:a(A).lerp(b(A),t)
 DOWN=(.8,-.35,-.55)
 def rest(s,curl=.25,t=.62): return (thigh(s,t),DOWN,0,curl)
@@ -118,6 +118,11 @@ def person(key,expr,pose,at,seat,look=(0,0),lod=1.,yaw=0,held=False,fz=1.,back=F
             if not back and o.data.materials and o.data.materials[0].name.startswith('led'):o.location.y+=.128
     if held:prop(key,x)
     x['TW']=TW
+    if held:
+        c_=face.CH[key]
+        if '_h' not in c_:
+            sk=face.skel(c_,None);c_['_h']=(sk['head'][1].z-sk['upperleg01.L'][1].z)/((c_['hs']-1)*.35+1)
+        f=(c_['H']/176.)*.655/c_['_h'];Q=Matrix.Translation((at[0],at[1],seat))@Matrix.Scale(f,4)@Matrix.Translation((-at[0],-at[1],-seat));TW=Q@TW;x['TW']=TW;print('рост',key,round(f,3),flush=True)
     if eye is not None:
         m=TW@x['mid'];TW=Matrix.Translation(Vector(eye)-m)@TW;x['TW']=TW
     face.finish(x,TW,b);return x,TW
@@ -131,6 +136,7 @@ OUT=(1,-.25,.05)
 def hip(s): return lambda A:A['hip'+s]+V((-1 if s=='L' else 1)*.115,-.005,.135)
 TH=95
 def front(key):
+    key=key.replace('_c','')
     """у каждого своя поза лицом"""
     sp=face.sitpose;R_={'L':rest('L'),'R':rest('R')}
     if key=='kim': return sp(lean=3,nod=10,tilt=5,turn=4),{'L':rest('L'),'R':(hip('R'),OUT,20,.3)}
@@ -148,9 +154,9 @@ def behind(key):
     if key=='pasha': h['L']=(off('C',-.34,.16,.14),(1,0,-.4),0,.95)
     return sp(lean=7,nod=6,turn=t),h
 def main(key,expr='n',**k):
-    p,h=front(key);return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,10 if key=='tim' else 3),eye=(0,-.335,1.352),**k)
+    p,h=front(key);expr=face.CH[key].get('base','n') if expr=='n' else expr;return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,10 if key=='tim' else 3),eye=(0,-.13,1.294),**k)
 def rear(key,**k):
-    p,h=behind(key);return person(key,'n',face.reach(key,p,h),(0,-.12),.4525,(0,0),yaw=math.pi,back=True,eye=(0,-.20,1.352),**k)
+    p,h=behind(key);return person(key,'n',face.reach(key,p,h),(0,-.12),.4525,(0,0),yaw=math.pi,back=True,eye=(0,-.01,1.260),**k)
 PH_=[0]
 def extra(key,i,n,slot,**k):
     PH_[0]=i/(n-1)
@@ -190,4 +196,12 @@ if __name__=='__main__' and sys.argv[1]=='heads':
         png('/tmp/hd.png',.1);sc.S.render.use_crop_to_border=True;t=time.time();main(k,'n',lod=.8);bpy.ops.render.render(write_still=True);print(k,round(time.time()-t),flush=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
     w,h=ims[0].size;im=Image.new('RGB',(w*3,h*((len(ims)+2)//3)))
     for q,x in enumerate(ims):im.paste(x,(q%3*w,q//3*h))
+    im.save(G+'cmp.png')
+if __name__=='__main__' and sys.argv[1]=='toon':
+    from PIL import Image
+    a=sys.argv[2:];begin(int(a[1]),'/tmp/x.png',int(a[0]),(.20,.20,.80,.76));keep=set(sc.S.objects);ims=[]
+    for q in a[2:]:
+        k,e=q.split(':');png('/tmp/hd.png',.1);sc.S.render.use_crop_to_border=True;t=time.time();main(k,e,lod=.9);bpy.ops.render.render(write_still=True);print(k,round(time.time()-t),flush=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
+    w,h=ims[0].size;im=Image.new('RGB',(w*len(ims),h))
+    for q,x in enumerate(ims):im.paste(x,(q*w,0))
     im.save(G+'cmp.png')

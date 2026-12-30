@@ -2,15 +2,15 @@
 import sys,time,json,os;sys.path.insert(0,'/home/claude/game/render')
 import bpy,numpy as np,scene as sc,face,guest,human,stage as st
 from mathutils import Vector
-G='/home/claude/game/';O=G+'exr3/'
-R_MAIN=(0,0,1,.73);R_FACE=(.365,.33,.635,.55)
+G='/home/claude/game/';O=G+'exr4/'
+R_MAIN=(0,0,1,.73);R_FACE=(.33,.285,.67,.565)
 R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};R_LEG={'P':(.10,.06,.94,.44),'A':(.02,.06,.78,.44),'B':(.50,.06,1,.44)}
 SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B')
 def shoot(path,reg,spp,pct=100):
     S=sc.S;S.render.filepath=path;S.cycles.samples=spp;S.render.resolution_percentage=pct;S.render.use_border=True;S.render.use_crop_to_border=True
     S.render.border_min_x,S.render.border_min_y,S.render.border_max_x,S.render.border_max_y=reg
     t=time.time();bpy.ops.render.render(write_still=True);print('DONE',os.path.basename(path),round(time.time()-t),time.strftime('%H:%M:%S'),flush=True)
-R_HEAD=(.29,.32,.71,.70)
+R_HEAD=(.26,.27,.74,.73)
 def mask(k,x,room,reg=None):
     S=sc.S;im=S.render.image_settings;S.render.film_transparent=True
     for o in room:o.is_holdout=True
@@ -38,10 +38,14 @@ def go(cmd,keys):
         st.proxies();room=set(S.objects)
         if cmd=='bg': json.dump(st.corners(),open(G+'meta2.json','w'));shoot(O+'bg.exr',(0,0,1,1),40)
         for k in keys:
-            for e in('n','b','nh','shut','wow','talk'):
-                if os.path.exists(O+f'{k}_{e}.exr') and (e not in('n','b') or os.path.exists(O+f'{k}_{e}_mask.png')):continue
-                x,TW=st.rear(k) if e=='b' else st.main(k,'n' if e=='nh' else e);shoot(O+f'{k}_{e}.exr',R_MAIN if e in('n','b') else R_FACE,12 if e in('n','b') else 40 if e=='nh' else 20)
-                if e in('n','b'):mask(k+'_'+e,x,room)
+            for e in('n','b','shut','wow','talk'):
+                f=O+f'{k}_{e}.exr';h=O+f'H_{k}_{e}.exr';mk=O+f'{k}_{e}_mask.png';full=e in('n','b')
+                if os.path.exists(f) and (not full or (os.path.exists(h) and os.path.exists(mk))):continue
+                x,TW=st.rear(k) if e=='b' else st.main(k,e)
+                if not os.path.exists(f):shoot(f,R_MAIN if full else R_FACE,11 if full else 22)
+                if full:
+                    if not os.path.exists(h):shoot(h,R_HEAD,32 if e=='n' else 18)
+                    mask(k+'_'+e,x,room)
                 st.wipe(room)
     if cmd=='heads':
         st.proxies();room=set(S.objects)
@@ -65,6 +69,7 @@ def go(cmd,keys):
                 x0,y0,x1,y1=max(0,X-96),Y-88,min(864,X+96),min(1296,Y+124);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),34,80)
                 json.dump([x0,1296-y1,x1-x0,y1-y0],open(O+f'H_ex_{k}_{i}.json','w'));st.wipe(room)
     if cmd=='knee':
+        O_=1
         room=set(S.objects);S.render.film_transparent=True;from bpy_extras.object_utils import world_to_camera_view as wc
         for o in room:
             if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
@@ -85,6 +90,6 @@ def go(cmd,keys):
                 if i==0 and not os.path.exists(O+f'ex_{k}_leg.exr'):shoot(O+f'ex_{k}_leg.exr',R_LEG[rk],10,80)
                 from bpy_extras.object_utils import world_to_camera_view as wc
                 bpy.context.view_layer.update();c=wc(S,S.camera,TW@x['mid']);X=round(c.x*864);Y=round(c.y*1296);fs=S.camera.data.dof.aperture_fstop;S.camera.data.dof.aperture_fstop=14
-                x0,y0,x1,y1=max(0,X-72),Y-84,min(864,X+72),min(1296,Y+88);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),48,80);S.camera.data.dof.aperture_fstop=fs
+                x0,y0,x1,y1=max(0,X-104),Y-104,min(864,X+104),min(1296,Y+128);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),34,80);S.camera.data.dof.aperture_fstop=fs
                 json.dump([x0,1296-y1,x1-x0,y1-y0],open(O+f'ex_{k}_{i}_h.json','w'));st.wipe(room)
 if __name__=='__main__':go(sys.argv[1],sys.argv[2:])

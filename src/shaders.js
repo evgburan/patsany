@@ -53,10 +53,10 @@ void main(){
     float w=smoothstep(0.,.05,r.y)*uHas;
     // дыхание, качание головы, дрожь от удара
     vec2 c0=vec2(.5,.72);float bz=exp(-dot((r-c0)*vec2(2.6,3.),(r-c0)*vec2(2.6,3.)));
-    vec2 hc=(uFace.xy+uFace.zw*vec2(.5,.45)-uReg.xy)/uReg.zw;vec2 hq=(r-hc)*vec2(5.2,4.6);hq.y*=hq.y<0.?.62:1.;float hb=exp(-dot(hq,hq));
+    vec2 hc=(uFace.xy+uFace.zw*vec2(.5,.53)-uReg.xy)/uReg.zw;vec2 hq=(r-hc)*vec2(4.3,3.8);hq.y*=hq.y<0.?.62:1.;float hb=exp(-dot(hq,hq));
     vec2 rr=r+uGp-vec2(uLean*pow(max(0.,1.-r.y),1.3),0.)-(r-c0)*bz*uBreath*.014-vec2(0.,-.004*uBreath*bz)-uSway*hb;
     // поворот головы: центр лица едет сильнее, контур стоит
-    vec2 hr=(r+uGp-vec2(uLean*.62,0.)-hc)*vec2(9.2,7.0);float hz2=max(0.,1.-dot(hr,hr));rr-=uTurn*hz2*hz2*(1.+.35*hz2);
+    vec2 hr=(r+uGp-vec2(uLean*.62,0.)-hc)*vec2(7.4,5.7);float hz2=max(0.,1.-dot(hr,hr));rr-=uTurn*hz2*hz2*(1.+.35*hz2);
     vec2 hd=r-uHit.xy;float hl=length(hd);rr+=normalize(hd+1e-4)*sin(hl*46.-uHit.z*34.)*exp(-hl*11.)*exp(-uHit.z*6.)*uHit.w*.008;
     rr=clamp(rr,.001,.999);
     vec3 l=dec(texture2D(gL,rr).rgb),n=dec(texture2D(gW,rr).rgb)*1.5,f=dec(texture2D(gF,rr).rgb)*4.;vec4 a=texture2D(gA,rr);M=texture2D(gM,rr).rgb;P=texture2D(uPaint,rr);K=texture2D(gK,rr).r*w;

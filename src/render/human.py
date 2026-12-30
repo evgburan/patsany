@@ -33,7 +33,18 @@ def body_verts(muscle,weight,height=0.0,extra=()):
                 tgt('macrodetails/universal-male-young-'+n,a*b,V)
                 tgt('macrodetails/proportions/male-young-'+n+'-idealproportions',min(1,a*b)*0.5,V)
                 if height: tgt('macrodetails/height/male-young-'+n+('-maxheight' if height>0 else '-minheight'),a*b*abs(height),V)
-    for n,k in extra: tgt(n,k,V)
+    hs=1.
+    for n,k in extra:
+        if n=='HEAD':hs=k
+        else:tgt(n,k,V)
+    if hs!=1.: # крупная голова: масштаб вокруг основания шеи
+        J=json.load(open(D+'rigs/default.mhskel'));B=J['bones'];jt=J['joints'];o=V[jt[B['neck01']['head']]].mean(0);t=np.clip((V[:,1]-o[1]-.02)/.70,0,1);t=t*t*(3-2*t);f=(1+(hs-1)*t)*(np.abs(V[:,0]-0)<1.5)+(np.abs(V[:,0])>=1.5)
+        sw=np.zeros(len(V))
+        for k,pr in json.load(open(D+'rigs/default_weights.mhw'))['weights'].items():
+            if any(q in k for q in('clavicle','shoulder','upperarm','spine','breast')) :
+                for i,w in pr: sw[i]+=w
+        f=1+(f-1)*np.clip(1-sw*1.25,0,1)
+        V=o+(V-o)*f[:,None]
     return V
 def make(name,muscle,weight,height,extra,pose,mat):
     V=body_verts(muscle,weight,height,extra)
