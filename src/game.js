@@ -15,13 +15,23 @@ const DEV=location.hash.indexOf('dev')>=0;
 /* ============ гости ============ */
 const G=[
  {id:'buran',name:'Буран',trait:'Хозяин бани. Очки за него двойные.',x2:true,order:['soap','venik','water'],need:7,skin:[0.6,0.36,0.25],robe:[0.52,0.1,0.06],hi:['Ну что, мужики, начнём?','Легкого пару!']},
- {id:'kim',name:'Ким',trait:'Вечно подмигивает. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:8,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Поддай как следует!','Чего так холодно?']},
- {id:'pasha',name:'Паша3000',trait:'Не лей воду на робо-руку: коротнёт!',robot:true,order:['soap','venik','water'],need:6,skin:[0.64,0.41,0.3],robe:[0.62,0.43,0.1],hi:['Руку не мочить!','Обновился до 3000.']},
- {id:'danila',name:'Данила',trait:'Кругленький, работы много. Палец вверх.',order:['soap','venik','water'],need:9,skin:[0.66,0.41,0.3],robe:[0.38,0.6,0.62],hi:['Там есть где развернуться.','Три сильнее!']},
- {id:'kirill',name:'Кирилл',trait:'Крепкий. Веником бей от души.',order:['soap','venik','water'],need:12,skin:[0.455,0.262,0.158],robe:[0.76,0.72,0.63],hi:['Бей, не стесняйся.','Это всё? Сильнее!']},
- {id:'tim',name:'Тимур',trait:'Торопится, терпение короткое. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:6,skin:[0.64,0.4,0.285],robe:[0.14,0.38,0.2],hi:['Мужики, я на пять минут.','Чего там наверху?']},
+ {id:'kim',name:'Ким',trait:'Товарищ Ким. Любит пожарче: держи от 85°.',lo:85,hiT:108,order:['soap','venik','water'],need:8,skin:[0.62,0.375,0.255],robe:[0.16,0.3,0.52],hi:['Баня, смирно!','Докладывайте обстановку.']},
+ {id:'pasha',name:'Паша3000',trait:'Железный человек, частично. Руку не мочить: коротнёт!',robot:true,order:['soap','venik','water'],need:6,skin:[0.64,0.41,0.3],robe:[0.62,0.43,0.1],hi:['Руку не мочить!','Обновился до 3000.']},
+ {id:'danila',name:'Данила',trait:'Мысленно в Дублине. Размах большой, работы много.',order:['soap','venik','water'],need:9,skin:[0.66,0.41,0.3],robe:[0.38,0.6,0.62],hi:['Тёмного нет? Тогда пару.','Там есть где развернуться.']},
+ {id:'kirill',name:'Кирилл',trait:'Самый дружелюбный. Крепкий, веником бей от души.',order:['soap','venik','water'],need:12,skin:[0.455,0.262,0.158],robe:[0.76,0.72,0.63],hi:['Привет, дорогие!','Жене сказал, что на час.']},
+ {id:'tim',name:'Тимур',trait:'Торопится, колено бережёт. Чаевые больше.',fast:true,tip:1.5,order:['soap','water','venik'],need:6,skin:[0.64,0.4,0.285],robe:[0.14,0.38,0.2],hi:['Салам, мужики! Я на пять минут.','На колено не лить!']},
 ];
-const byId=id=>G.find(g=>g.id===id),ROW={A:['buran','pasha','kirill'],B:['kim','danila','tim']},PER={buran:4.4,pasha:3.4,kirill:1.5,kim:3.6,danila:2.3,tim:4.8};
+const MISHA={id:'misha',name:'Миша'};
+// у каждого свой характер: хлёстко, жарко, холодно, конец, ушёл, в лёд, сзади
+const TALK={
+ buran:{hit:['Вот это по-нашему!','Хозяин одобряет!'],end:['С меня чай!','Заходите ещё, мужики!'],go:['Я тут хозяин, а меня недомыли!'],ice:['Кто воду трогал?! Моя баня!'],bg:['Чаю кому?','Баня моя, правила мои.','Дрова кто колол? Я колол.']},
+ kim:{hit:['Так держать, боец!','Удар засчитан!'],end:['Парад принят. Вольно!','Объявляю благодарность.'],go:['Наряд вне очереди.','Рота, на выход.'],ice:['ТРЕВОГА! НЕ УЧЕБНАЯ!'],bg:['Товарищи, аплодисменты.','Нет, другой Ким.','План по пару перевыполнен.','На военке пар был злее.','Веник на пле-чо!']},
+ pasha:{hit:['Датчики в норме!','Урон поглощён.'],end:['Прошивка обновлена.','Паша3001 готов!'],go:['Ошибка 404: веник не найден.'],ice:['КОРОТИТ! КОРОТИТ!'],bg:['Хром не ржавеет. Почти.','Заряд 87 процентов.','Вторую руку тоже закажу.','Масло или мыло? Масло.','Проснись, самурай, баня стынет.']},
+ danila:{hit:['Во! Большой палец вверх!','Ха-ха-ха, ещё!'],end:['Пинту этому мастеру!','Как в Дублине, только жарко.'],go:['В Дублине бы домыли.'],ice:['Ирландский дождик пошёл!'],bg:['Пена должна отстояться.','Это не пиво, это Ирландия.','В Дублине тоже сыро.','Очки запотели, кто здесь?']},
+ kirill:{hit:['Спасибо, дорогой!','Отлично бьёшь, правда!'],end:['Всех обнял! Побежал, жена ждёт.','Красота! Жене расскажу.'],go:['Ничего страшного! Жена зовёт.'],ice:['Бодрит! Спасибо, друзья!'],bg:['Жена отпустила до десяти.','Сейчас, только жене отпишусь.','Кому помочь? Я быстро.','Мужики, как же я вас люблю.','Жена сказала: шапку надень.']},
+ tim:{hit:['Яхшы! Ещё!','Ого! Только не колено!'],end:['Рахмат, мужики!','С меня чак-чак!'],go:['Мужики, я опаздываю!'],ice:['АААА! КОЛЕНО!'],bg:['Чак-чак кто будет?','Чай с молоком есть?','Колено ноет. К дождю.','Моцик у бани, гляньте, стоит?','Завёл, поехал, упал. Классика.']},
+ misha:{bg:['Ррр.','Мёду бы…','Веник липовый?','Хорошо сидим.','А шубу не снимаю.']}};
+const byId=id=>id==='misha'?MISHA:G.find(g=>g.id===id),ROW={A:['buran','pasha','kirill'],B:['kim','danila','tim']},PER={buran:4.4,pasha:3.4,kirill:1.5,kim:3.6,danila:2.3,tim:4.8,misha:1.9};
 const THEMES=[
  {name:'Летний полдень',L:[.92,.90,.88],W:[1.9,2.1,2.35],F:.85,s0:[.22,.48,.86],s1:[.80,.92,1.0],tree:[.07,.20,.04],wth:[0,.9,0,0],ex:1.0},
  {name:'Закат',L:[1.0,.94,.86],W:[2.0,.98,.46],F:1.0,s0:[.50,.25,.33],s1:[1.15,.50,.17],tree:[.07,.045,.03],wth:[0,1.3,0,0],ex:1.0},
@@ -120,17 +130,24 @@ const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 /* двое на верхнем полке */
 const exT={A:null,B:null},exFast={A:0,B:0},exP={A:0,B:.3};const exNow=()=>['A','B'].map(k=>exT[k]&&byId(exT[k].id)).filter(Boolean);
 const exC={};function exLoad(id){return exC[id]||(exC[id]=Promise.all(['lamp','win','fire','al'].map(k=>img(A.ex[id][k]))));}
-async function seat(){for(const k of['A','B']){const o=ROW[k].filter(i=>!(guest&&guest.id===i)&&!(exT[k]&&exT[k].id===i&&ROW[k].length>2&&Math.random()<.75));const id=pick(o.length?o:ROW[k].filter(i=>!(guest&&guest.id===i)));if(exT[k]&&exT[k].id===id)continue;
+let mishaIn=0;async function seat(){for(const k of['A','B']){if(k==='B'&&mishaIn>0){mishaIn--;if(exT.B&&exT.B.id==='misha')continue;const im=await exLoad('misha');delete exC.misha;if(exT.B)exT.B.t.forEach(t=>gl.deleteTexture(t));exT.B={id:'misha',t:im.map(texOf)};exP.B=0;setTimeout(()=>{party=3;chat(MISHA,'Пустите погреться!');},2600);continue;}
+    const o=ROW[k].filter(i=>!(guest&&guest.id===i)&&!(exT[k]&&exT[k].id===i&&ROW[k].length>2&&Math.random()<.75));const id=pick(o.length?o:ROW[k].filter(i=>!(guest&&guest.id===i)));if(exT[k]&&exT[k].id===id)continue;
     const im=await exLoad(id);delete exC[id];if(exT[k])exT[k].t.forEach(t=>gl.deleteTexture(t));exT[k]={id,t:im.map(texOf)};exP[k]=Math.random();}}
 // 8 кадров туда-обратно; у каждого свой ритм
 const CURVE={kirill:p=>p<.22?1-ss(0,.22,p):p<.30?.10*Math.sin((p-.22)/.08*Math.PI):ss(.30,.92,p),buran:p=>ss(.12,.42,p)-ss(.62,.95,p),danila:p=>.5-.5*Math.cos(p*4*Math.PI)*(.55+.45*Math.cos(p*2*Math.PI)),kim:p=>.5-.5*Math.cos(p*2*Math.PI+.5*Math.sin(p*4*Math.PI)),tim:p=>ss(.05,.38,p)-ss(.60,.95,p)};
+CURVE.misha=p=>.5-.5*Math.cos(p*4*Math.PI);
 function exFrame(k){const c=CURVE[exT[k].id],f=clamp(c?c(exP[k]):.5-.5*Math.cos(exP[k]*2*Math.PI),0,1)*7,i=Math.min(6,Math.floor(f));return[i,i+1,ss(.15,.85,f-i)];}
 function exHit(u,v){for(const k of['A','B']){const e=exT[k];if(!e)continue;const q2=META.ex[e.id].r,c=k==='A'?.46:.785;if(Math.abs(u-c)<.12&&v>.04&&v<Math.min(q2[1]+q2[3],.40))return k;}return null;}
 /* медведь в окне и общее веселье */
 const bear={x:0,y:0,t:0,n:rnd(7,12),hi:false};let party=0;
-function bearTick(dt){party=Math.max(0,party-dt);if(bear.t<=0){bear.n-=dt;bear.y=0;if(bear.n<=0&&mode!=='load'){bear.t=5.4;bear.x=rnd(-.10,.10);bear.hi=false;bear.said=false;}return;}
+function bearTick(dt){party=Math.max(0,party-dt);if(bear.t<=0){bear.n-=dt;bear.y=0;if(bear.n<=0&&mode!=='load'&&!(exT.B&&exT.B.id==='misha')&&!mishaIn){bear.t=5.4;bear.x=rnd(-.10,.10);bear.hi=false;bear.said=false;}return;}
   bear.t-=dt;const p=5.4-bear.t;bear.y=.86*(ss(0,.8,p)-ss(4.7,5.4,p))+.018*Math.sin(p*5);bear.x+=Math.sin(p*1.7)*dt*.03;if(p>1&&!bear.said&&mode==='play'){bear.said=true;chat(null,pick(['Мужики, там медведь!','Миша пришёл!','Закройте дверь, медведь!']));}if(bear.t<=0)bear.n=rnd(14,26);}
-function bearTap(u,v){const r=META.winR;if(bear.y<.4||bear.hi||u<r[0]-.02||u>r[0]+r[2]+.02||v>r[1]+r[3]+.02)return false;bear.hi=true;party=3;bear.t=Math.min(bear.t,1.4);add(200);snd.ok();pop('Привет, Миша! +200',.60,.20,'gold');return true;}
+function bearTap(u,v){const r=META.winR;if(bear.y<.4||bear.hi||u<r[0]-.02||u>r[0]+r[2]+.02||v>r[1]+r[3]+.02)return false;bear.hi=true;party=3;bear.t=Math.min(bear.t,1.4);score+=200;hud();snd.ok();pop('Привет, Миша! +200',.60,.20,'gold');mishaIn=1;setTimeout(()=>{if(mode==='play')chat(null,'Он сейчас зайдёт…');},900);return true;}
+let gagN=rnd(14,24),gag=null;
+function gagTick(dt){if(mode!=='play'||prank){gag=null;return;}
+  if(!gag){gagN-=dt;if(gagN<=0&&curStep()==='venik'&&prgs<.7&&!(stepDone>0)){gag={t:0,s:0};const g=pick(exNow());chat(g,g.id==='misha'?'Ррраз!':pick(['Освежись!','Лови водички!','Ой, рука дрогнула!']));exFast.A=exFast.B=2;}else if(gagN<=0)gagN=.5;return;}
+  gag.t+=dt;if(gag.t>.7&&gag.t<1.15){if(!gag.s){gag.s=1;snd.splash();snd.voice();vib(40);hit.t=.0;face.sy=.012;}for(let i=0;i<20;i++)water.push({x:rnd(.40,.60),y:rnd(.30,.38),vx:rnd(-.25,.25),vy:rnd(.3,1.),r:rnd(.006,.017),l:rnd(.4,.9),k:0});cold=Math.min(1,cold+dt*1.7);temp=Math.max(46,temp-dt*8);}
+  if(gag.t>1.3){for(let i=0;i<N;i++)if(mS[i]>60)wet[i]=Math.max(wet[i],.7);say(pick(['Э! Холодная!','Ты чего творишь?!',...TALK[guest.id].ice]),2);party=2.5;score+=50;hud();pop('Сосед удружил +50',.5,.46,'');gag=null;gagN=rnd(20,34);}}
 let pokeT=0;function poke(k){if(pokeT>0)return;pokeT=1.2;exFast[k]=2.2;party=Math.max(party,1.2);chat(byId(exT[k].id));snd.drop();}
 
 /* ============ интерфейс ============ */
@@ -142,7 +159,7 @@ let ringV=-1;function drawSteps(){for(const n in btn){const b=btn[n];b.classList
   const o=$('order');o.textContent='';if(!guest)return;guest.order.forEach((k,i)=>{const d=el('span','st'+(i<step?' ok':i===step?' now':''),TOOLN[k]);o.appendChild(d);});}
 function setRing(v){v=Math.round(clamp(v,0,1)*100);if(v===ringV)return;ringV=v;for(const n in btn)btn[n].querySelector('.fg').style.strokeDashoffset=100-(n===curStep()?v:0);}
 let bubT=0;function say(t,d){const b=$('bub');b.textContent=t;b.classList.add('v');bubT=d||2.6;talkT=Math.min(1.7,.45+t.length*.05);}
-let toT=0;function chat(who,tx){const g=who||pick(exNow()),t=$('toast');$('toimg').src=A.g[g.id].photo;$('toname').textContent=g.name;$('totxt').textContent=tx||pick(PHR);t.classList.add('v');toT=3.2;}
+let toT=0;function chat(who,tx){const g=who||pick(exNow()),t=$('toast');$('toimg').src=g.id==='misha'?A.bear:A.g[g.id].photo;$('toname').textContent=g.name;$('totxt').textContent=tx||(TALK[g.id]&&(g.id==='misha'||Math.random()<.6)?pick(TALK[g.id].bg):pick(PHR));t.classList.add('v');toT=3.2;}
 function pop(txt,u,v,cls){const e=el('div','pop '+(cls||''),txt),p=toCss(u,v);e.style.left=clamp(p[0],60,box[2]*W-60)+'px';e.style.top=p[1]+'px';$('stage').appendChild(e);setTimeout(()=>e.remove(),1100);}
 function hud(){$('score').textContent=fmt(score);const l=$('lives');l.textContent='';for(let i=0;i<3;i++)l.appendChild(el('i',i<lives?'':'off'));l.setAttribute('aria-label','Жизней: '+lives);}
 let tShown=-1;function gauges(){const lo=guest&&guest.lo||68,hi=guest&&guest.hiT||98,p=x=>clamp((x-40)/80,0,1)*100;const t=Math.round(temp);if(t!==tShown){tShown=t;$('tnum').textContent=t+'°';$('mer').style.height=p(temp)+'%';$('zone').style.bottom=p(lo)+'%';$('zone').style.height=(p(hi)-p(lo))+'%';const ok=temp>=lo&&temp<=hi;$('therm').className=ok?'ok':temp<lo?'cold':'hotx';$('stones').classList.toggle('v',mode==='play'&&temp<lo+4);}
@@ -179,14 +196,14 @@ function strike(x,y,ph){if(mode!=='play')return;const A2=aim(x,y),on=!!A2;if(on)
   for(let i=0;i<(perf?3:2);i++){const lx=x+rnd(-.07,.07),ly=y+rnd(-.05,.05);if(onBack(lx,ly)&&leaves.length<44)leaves.push({x:lx,y:ly,a:rnd(0,6.3),s:rnd(.018,.028),i:Math.floor(Math.random()*4),v:0,o:1});}
   for(let i=0;i<10;i++)water.push({x:x+rnd(-.05,.05),y:y+rnd(-.03,.03),vx:rnd(-.4,.4),vy:rnd(-.5,.1),r:rnd(.003,.007),l:rnd(.3,.6),k:0});
   if(curStep()!=='venik'){wrong();return;}
-  if(perf){hits+=1;combo++;snd.perfect();if(combo>1){party=Math.max(party,1.8);exFast.A=exFast.B=1.6;}pop(combo>1?'Хлёстко ×'+combo:'Хлёстко!',x,y-.05,'gold');add(20+combo*5);}else if(good){hits+=.7;combo=0;pop('Норм',x,y-.05);add(8);}else{hits+=.35;combo=0;pop('Не в такт',x,y-.05,'dim');}
+  if(perf){hits+=1;combo++;snd.perfect();if(combo===2||combo===5)say(pick(TALK[guest.id].hit),1.5);if(combo>1){party=Math.max(party,1.8);exFast.A=exFast.B=1.6;}pop(combo>1?'Хлёстко ×'+combo:'Хлёстко!',x,y-.05,'gold');add(20+combo*5);}else if(good){hits+=.7;combo=0;pop('Норм',x,y-.05);add(8);}else{hits+=.35;combo=0;pop('Не в такт',x,y-.05,'dim');}
   if(hits>=guest.need)nextStep();}
 function add(n){score+=n*(guest&&guest.x2?2:1)*(guest&&inZone()?1.5:1);$('score').textContent=fmt(score);}
 function nextStep(){if(stepDone>0)return;add(60);stepDone=.7;snd.ok();step++;hits=0;combo=0;pop('Готово',.5,.44,'big');
   if(step>=guest.order.length){finish();return;}drawSteps();ringV=-1;const ns_=guest.sides[step],tn=ns_!==side;if(tn){$('veil').classList.add('v');stepDone=1.05;}setTimeout(()=>{if(tn){turnTo(ns_);$('veil').classList.remove('v');}if(mode==='play'){setTool(guest.order[step]);say(tn?{soap:'Повернулся. Три!',venik:ns_==='b'?'По спине давай!':'Теперь спереди!',water:'Разворот! Окати-ка!'}[guest.order[step]]:{soap:'Теперь потри как следует.',venik:'Давай веником!',water:'Окати-ка!'}[guest.order[step]],1.8);}},tn?480:420);}
-function finish(){if(mode!=='play')return;mode='out';const b=Math.round(pat*200*(guest.tip||1));add(100+b);served++;hud();if(!snd.voice())snd.ok();vib([15,50,15]);party=2.4;say(pick(['Как заново родился!','С лёгким паром!','Ух, благодать!','Никому не расскажем.']),2.2);
+function finish(){if(mode!=='play')return;mode='out';const b=Math.round(pat*200*(guest.tip||1));add(100+b);served++;hud();if(!snd.voice())snd.ok();vib([15,50,15]);party=2.4;say(pick([...TALK[guest.id].end,...TALK[guest.id].end,'Как заново родился!','Никому не расскажем.']),2.2);
   pop('С лёгким паром!',.5,.44,'big gold');burstA=1.15;burstT=0;setTimeout(()=>swap(false),1500);}
-function leave(){if(mode!=='play')return;mode='out';lives--;hud();snd.bad();snd.door();say(pick(['Всё, я пошёл.','Не, так не пойдёт.','Недомыли!']),2);pop('Ушёл недомытым',.5,.44,'big dim');setTimeout(()=>lives<=0?over():swap(false),1500);}
+function leave(){if(mode!=='play')return;mode='out';lives--;hud();snd.bad();snd.door();say(pick([...TALK[guest.id].go,'Недомыли!']),2);pop('Ушёл недомытым',.5,.44,'big dim');setTimeout(()=>lives<=0?over():swap(false),1500);}
 async function swap(first){mode='swap';$('veil').classList.add('v');if(!first)snd.door();await wait(first?50:520);water.length=leaves.length=flyL.length=0;has=0;
   if(gi>=qGuests.length||!qGuests.length){const lastG=guest;qGuests=shuffle(G.slice());if(qGuests[0]===lastG)qGuests.push(qGuests.shift());gi=0;}
   guest=qGuests[gi++];let th;do{th=pick(THEMES);}while(th===theme);theme=th;cur.L=th.L.slice();cur.W=th.W.slice();cur.F=th.F;
@@ -201,7 +218,7 @@ let prankAt=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function startPrank(){prank={t:0,s:0};ptr.d=false;burst({f:220,d:.5,v:.5,ty:'lowpass'});tone(120,40,.7,.35,'sawtooth');$('prank').classList.add('v');vib([40,60,40]);$('toast').classList.remove('v');$('bub').classList.remove('v');}
 function runPrank(dt){const p=prank;p.t+=dt;dark=p.t<.22?p.t/.22*.92:p.t<1.3?.92:p.t<2.55?.92-.24*ss(1.3,1.6,p.t):Math.max(0,.68*(1-(p.t-2.55)/.45));
   if(p.t>1.35&&p.t<2.3){if(!p.s){p.s=1;snd.splash();snd.splash();snd.voice();vib([80]);}for(let i=0;i<34;i++)water.push({x:rnd(.33,.67),y:rnd(.20,.30),vx:rnd(-.12,.12),vy:rnd(.6,1.4),r:rnd(.008,.022),l:2,k:1});cold=Math.min(1,cold+dt*1.6);frost=Math.min(1,frost+dt*1.2);}
-  if(p.t>=3){prank=null;party=4;exFast.A=exFast.B=4;dark=0;$('prank').classList.remove('v');for(let i=0;i<N;i++){foam[i]*=.1;dirt[i]*=.35;wet[i]=mS[i]>60?1:0;}leaves.length=0;temp=Math.max(46,temp-24);pat=Math.min(1,pat+.35);add(150);hintT=7;say(pick(['КТО ЭТО СДЕЛАЛ?!','Это лёд?! Вы чего?!','Ааа! Мужики!']),2.4);pop('+150',.5,.46,'gold');}}
+  if(p.t>=3){prank=null;party=4;exFast.A=exFast.B=4;dark=0;$('prank').classList.remove('v');for(let i=0;i<N;i++){foam[i]*=.1;dirt[i]*=.35;wet[i]=mS[i]>60?1:0;}leaves.length=0;temp=Math.max(46,temp-24);pat=Math.min(1,pat+.35);add(150);hintT=7;say(pick([...TALK[guest.id].ice,...TALK[guest.id].ice,'КТО ЭТО СДЕЛАЛ?!']),2.4);pop('+150',.5,.46,'gold');}}
 function over(){mode='over';document.body.classList.remove('playing');const nb=score>best;if(nb){best=score;try{localStorage.setItem('banya_best',Math.round(best));}catch(e){}}$('oscore').textContent=fmt(score);$('oserved').textContent=served;$('obest').textContent=nb?'Новый рекорд':'Рекорд: '+fmt(best);$('over').classList.add('v');snd.voice();}
 function start(){audio();if(ac&&ac.state==='suspended')ac.resume();$('menu').classList.remove('v');$('over').classList.remove('v');score=0;lives=3;served=0;temp=76;qGuests=[];gi=0;guest=null;hud();swap(true).catch(fail);}
 $('go').addEventListener('click',start);$('again').addEventListener('click',start);
@@ -253,7 +270,7 @@ function mimic(dt){let i=0,w=0;const nearF=ptr.d&&Math.hypot(ptr.x-.5,(ptr.y-.55
   if(i!==face.i){face.w-=dt*14;if(face.w<=0){face.w=0;face.i=i;}}else face.w+=clamp(w-face.w,-dt*(i===2?9:7),dt*(i===2?9:16));
   talkT-=dt;face.bt-=dt;if(face.bt<0){face.bt=Math.random()<.18?.32:rnd(1.8,4.8);face.bb=.17;}face.bb=Math.max(0,(face.bb||0)-dt);face.b=face.i===0&&face.w>.5?0:Math.sin(Math.PI*clamp(face.bb/.17,0,1));face.b=side==='b'?0:Math.min(1,face.b*1.5);
   face.sx*=1-dt*5;face.sy*=1-dt*5;pokeT-=dt;for(const k of['A','B']){const e=exT[k];if(!e)continue;exFast[k]=Math.max(0,exFast[k]-dt);exP[k]=(exP[k]+dt/PER[e.id]*(exFast[k]>0?1.8:1))%1;}}
-function step1(dt){T+=dt;mimic(dt);bearTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.07){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
+function step1(dt){T+=dt;mimic(dt);bearTick(dt);gagTick(dt);ring=(ring+dt)%RING;venSw+=dt;if(pend&&venSw>=.07){const p=pend;pend=null;strike(p[0],p[1],p[2]);}hit.t+=dt;burstT+=dt;stT-=dt;wrongT-=dt;stepDone-=dt;flash=Math.max(0,flash-dt*2.2);burstA*=1-dt*.55;
   cracT-=dt;if(cracT<0){cracT=rnd(.05,.7);snd.crack();}
   if(bubT>0&&(bubT-=dt)<=0)$('bub').classList.remove('v');if(toT>0&&(toT-=dt)<=0)$('toast').classList.remove('v');
   const play=mode==='play';temp=Math.max(42,temp-dt*(play?1.55:.3)*(1+served*.02));hot=lerp(hot,clamp((temp-45)/60,0,1),dt*1.5);steam=lerp(steam,clamp((temp-50)/75,.10,.95)*.72+burstA*.25,dt*.8);
@@ -314,7 +331,7 @@ let manual=false;function frame(now){const dt=clamp((now-last)/1000,.001,.05);la
   const b=A.bg;const im=await Promise.all([b.lamp,b.win,b.fire,b.aux,A.foam,A.tools.soap,A.tools.venik,A.tools.water,A.leaf,A.bear].map(img));['lamp','win','fire','aux','foam','soap','venik','water','leaf','bear'].forEach((k,i)=>tex[k]=texOf(im[i]));
   G.forEach(g=>{const i=new Image();i.src=A.g[g.id].photo;i.alt=g.name;$('mfaces').appendChild(i);});$('mbest').textContent=best?'Рекорд: '+fmt(best):'';
   await seat();mode='menu';$('load').classList.remove('v');$('menu').classList.add('v');last=performance.now();requestAnimationFrame(frame);
-  if(DEV)window.__b={dbg(){return{hits,combo,ring,on:onBack(ptr.x,ptr.y),p:[ptr.x,ptr.y],backN}},get s(){return{side,mode,step,prog:prgs,temp,pat,score,lives,served,hits,q,guest:guest&&guest.id,water:water.length};},prank(){startPrank();},bear(){bear.t=0;bear.n=0;},setG(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;},theme(i){theme=THEMES[i];},fill(){for(let i=0;i<N;i++)if(mS[i]>60){foam[i]=.9;dirt[i]=0;wet[i]=1;}},set(o){if('temp'in o)temp=o.temp;if('pat'in o)pat=o.pat;if('lives'in o)lives=o.lives;if('score'in o)score=o.score;},go(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;return swap(true);},toCss,ring:()=>ring/RING,man(v){manual=v;},draw(){draw(.016);},
+  if(DEV)window.__b={dbg(){return{hits,combo,ring,on:onBack(ptr.x,ptr.y),p:[ptr.x,ptr.y],backN}},get s(){return{side,mode,step,prog:prgs,temp,pat,score,lives,served,hits,q,guest:guest&&guest.id,water:water.length};},prank(){startPrank();},bear(){bear.t=0;bear.n=0;},misha(){mishaIn=1;},gag(){gagN=0;},setG(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;},theme(i){theme=THEMES[i];},fill(){for(let i=0;i<N;i++)if(mS[i]>60){foam[i]=.9;dirt[i]=0;wet[i]=1;}},set(o){if('temp'in o)temp=o.temp;if('pat'in o)pat=o.pat;if('lives'in o)lives=o.lives;if('score'in o)score=o.score;},go(id){qGuests=[G.find(g=>g.id===id)].concat(shuffle(G.filter(g=>g.id!==id)));gi=0;return swap(true);},toCss,ring:()=>ring/RING,man(v){manual=v;},draw(){draw(.016);},
     sim(sec,kind){let n=0;const st0=step;for(;n<sec*60;n++){const t=n/60;if(kind==='soap'||kind==='water'){ptr.on=true;ptr.d=true;ptr.x=bc[0]+.20*Math.sin(t*(kind==='soap'?9:2.4));ptr.y=kind==='soap'?.49+.28*((t*.45)%1):.50+.10*((t*.3)%1);}
       else if(kind==='venik'){ptr.on=true;if(ring<.017||ring>RING-.017){ptr.x=bc[0]+.08*Math.sin(n);ptr.y=bc[1]+.05*Math.cos(n*1.3);swing();}}else ptr.d=false;
       if(kind&&temp<76)splashStones();step1(1/60);if(kind&&(step!==st0||mode!=='play'))break;}ptr.d=false;return +(n/60).toFixed(2);}};

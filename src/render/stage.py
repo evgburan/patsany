@@ -67,7 +67,7 @@ def act(key,i,n):
         k=[0,.8,.25,1,.15,.9,.3,.75][i%8]
         return face.reach(key,sp(lean=L(4,8,w),tilt=L(4,-4,u),turn=L(6,20,w)),{'L':(mx(off('C',-.24,.36,-.16),off('C',-.34,.33,.05),u),(.8,-.2,-.6),L(60,100,w),.18),'R':(mx(off('C',.16,.36,-.20),off('C',.22,.38,-.08),w),(.8,-.2,-.6),70,.2)}),mixe('n','talk',k),(L(4,12,w),0)
     if key=='danila': # ржёт и хлопает по колену
-        v=u;return face.reach(key,sp(lean=L(2,13,u),nod=L(8,-4,u),tilt=L(-4,5,w),turn=8),{'L':rest('L'),'R':(mx(thigh('R',.72,.12),off('C',.20,.40,-.18),v),DOWN,0,.12)}),mixe('n','laugh',.55+.45*w),(6,0)
+        v=u;return face.reach(key,sp(lean=L(2,13,u),nod=L(8,-4,u),tilt=L(-4,5,w),turn=8),{'L':rest('L'),'R':(mx(off('C',.17,.33,-.26),off('C',.24,.36,.02),v),(.85,-.2,-.6),-5,.72)}),mixe('n','laugh',.55+.45*w),(6,0)
     if key=='tim': # вытирает лоб, глядит по сторонам
         return face.reach(key,sp(lean=L(4,-1,u),nod=L(0,8,u),turn=L(-14,14,w)),{'L':(mx(off('C',-.22,.32,.02),hd(-.075,.135,.075),u),(.9,.1,-.35),L(20,60,u),.35),'R':rest('R')}),mixe('n','wow',u*.35),(L(-12,12,w),L(0,8,u))
 def prop(key,x):
@@ -85,6 +85,26 @@ def prop(key,x):
         for k in range(15):
             a=-math.pi/2+math.pi*k/14;s.points[k].co=(.040+.026*math.cos(a),0,.026*math.sin(a),1)
         cu.materials.append(N.m);e=bpy.data.objects.new('ear',cu);sc.S.collection.objects.link(e);e.matrix_world=Matrix.Translation(c)@ax
+    if key=='danila': # тёмное с пенкой
+        W,F,T,I,K=hand('R');c=F+(F-W).normalized()*.030+Vector((0,.010,.012));ax=(Vector((0,0,1))+Vector((.05,.10,0))).normalized().to_track_quat('Z','Y').to_matrix().to_4x4()
+        def gm(col,r):
+            N=sc.NT('pint');p=N.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(*col,1);p.inputs['Roughness'].default_value=r;p.inputs['Coat Weight'].default_value=.8;p.inputs['Coat Roughness'].default_value=.03;N.l(p.outputs[0],N.out.inputs[0]);return N.m
+        for nm,pr,m in(('stout',[(0,-.075),(.028,-.075),(.030,-.070),(.033,-.02),(.040,.030),(.0405,.043)],gm((.018,.006,.003),.12)),('cream',[(.0405,.043),(.0405,.066),(.037,.071),(0,.073)],gm((.80,.66,.45),.45))):
+            o=sc.lathe(nm,pr,m,48);o.matrix_world=Matrix.Translation(c)@ax
+    if key=='tim': # бандаж на колене: мотоциклы
+        import numpy as np
+        kn=np.array(jp['lowerleg01.R']);P=x['P'];d=np.linalg.norm(P-kn,axis=1);us=set(x['used'].tolist());fs=[f for f in human.base()['f'] if all(d[i]<.108 and i in us for i in f)];ix=sorted({i for f in fs for i in f});mp={i:j for j,i in enumerate(ix)}
+        me=bpy.data.meshes.new('brace');me.from_pydata([tuple(P[i]) for i in ix],[],[[mp[i] for i in f] for f in fs]);me.update()
+        nn=[v.normal.copy() for v in me.vertices]
+        for v,q in zip(me.vertices,nn):v.co=v.co+q*.006
+        N=sc.NT('neo');p=N.n('ShaderNodeBsdfPrincipled');ge=N.n('ShaderNodeNewGeometry');p.inputs['Base Color'].default_value=(.018,.019,.022,1);p.inputs['Roughness'].default_value=.75;p.inputs['Sheen Weight'].default_value=.3;N.l(p.outputs[0],N.out.inputs[0])
+        o=bpy.data.objects.new('brace',me);sc.S.collection.objects.link(o);me.materials.append(N.m)
+        for f in me.polygons:f.use_smooth=True
+        q=o.modifiers.new('s','SUBSURF');q.levels=2;q.render_levels=2;q=o.modifiers.new('so','SOLIDIFY');q.thickness=.004;q.offset=1
+        bv=__import__('mathutils.bvhtree',fromlist=['BVHTree']).BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(f.vertices) for f in me.polygons]);fr=(Vector((0,1,.18))).normalized();h=bv.ray_cast(Vector(kn)+fr*.3,-fr,.5)
+        if h[0] is not None:
+            bpy.ops.mesh.primitive_torus_add(location=h[0]+h[1]*.0125,major_radius=.027,minor_radius=.0045,major_segments=48,minor_segments=10);t=bpy.context.object;t.rotation_euler=h[1].to_track_quat('Z','Y').to_euler()
+            R=sc.NT('ring');p=R.n('ShaderNodeBsdfPrincipled');p.inputs['Base Color'].default_value=(.55,.10,.03,1);p.inputs['Roughness'].default_value=.5;R.l(p.outputs[0],R.out.inputs[0]);t.data.materials.append(R.m)
     if key=='kirill':
         W,F,T,I,K=hand('R');gr=(F+(F-W).normalized()*.02);u=PH_[0];d=Vector((L(-.05,.42,u),L(-.62,.30,u),L(.62,.86,u))).normalized();MM=Matrix.Translation(gr+d*.075)@d.to_track_quat('Z','Y').to_matrix().to_4x4()@Matrix.Scale(.68,4);b=set(sc.S.objects);sc.venik(MM,3,300)
 def fist(p,s,k=1.):
@@ -128,7 +148,7 @@ def behind(key):
     if key=='pasha': h['L']=(off('C',-.34,.16,.14),(1,0,-.4),0,.95)
     return sp(lean=7,nod=6,turn=t),h
 def main(key,expr='n',**k):
-    p,h=front(key);return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,7 if key=='tim' else 3),eye=(0,-.335,1.352),**k)
+    p,h=front(key);return person(key,expr,face.reach(key,p,h),(0,-.20),.4525,(0,10 if key=='tim' else 3),eye=(0,-.335,1.352),**k)
 def rear(key,**k):
     p,h=behind(key);return person(key,'n',face.reach(key,p,h),(0,-.12),.4525,(0,0),yaw=math.pi,back=True,eye=(0,-.20,1.352),**k)
 PH_=[0]
@@ -162,4 +182,12 @@ if __name__=='__main__' and sys.argv[1]=='look':
         k,e=q.split(':');png('/tmp/hd.png',.2);sc.S.render.use_crop_to_border=True;t=time.time();x,TW=rear(k,lod=.6) if e=='back' else main(k,e,lod=.6);b=time.time()-t;bpy.ops.render.render(write_still=True);print(q,round(b),round(time.time()-t),flush=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
     w,h=ims[0].size;m=min(len(ims),6);im=Image.new('RGB',(w*m,h*((len(ims)+m-1)//m)))
     for q,x in enumerate(ims):im.paste(x,(q%m*w,q//m*h))
+    im.save(G+'cmp.png')
+if __name__=='__main__' and sys.argv[1]=='heads':
+    from PIL import Image
+    a=sys.argv[2:];begin(int(a[1]),'/tmp/x.png',int(a[0]),(.29,.32,.71,.70));keep=set(sc.S.objects);ims=[]
+    for k in a[2:]:
+        png('/tmp/hd.png',.1);sc.S.render.use_crop_to_border=True;t=time.time();main(k,'n',lod=.8);bpy.ops.render.render(write_still=True);print(k,round(time.time()-t),flush=True);ims.append(Image.open('/tmp/hd.png').convert('RGB'));wipe(keep)
+    w,h=ims[0].size;im=Image.new('RGB',(w*3,h*((len(ims)+2)//3)))
+    for q,x in enumerate(ims):im.paste(x,(q%3*w,q//3*h))
     im.save(G+'cmp.png')

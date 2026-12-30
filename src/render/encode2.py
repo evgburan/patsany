@@ -25,27 +25,32 @@ def bg():
     for g,q,s in(('lamp',84,1),('win',76,.75),('fire',74,.6)): save(enc(l[g],SC[g]),'bg_'+g,q,s)
     z=chan(c,'ViewLayer.Depth.Z');d=np.clip(1-(z-1.2)/2.4,0,1);m=rgb(c,'Combined_mask')
     a=np.stack([m[...,0]*(m[...,2]>.2*m[...,0]+1e-4),m[...,1]*(m[...,2]<.3*m[...,1]+1e-4),d],-1);save((np.clip(a,0,1)*255).astype(np.uint8),'bg_aux',90)
+HB=(.29,.32,.71,.70)
+def hfeather(H,W,n=26.):
+    yy,xx=np.mgrid[0:H,0:W];t=np.clip(np.minimum(np.minimum(xx,W-1-xx),np.minimum(yy,H-1-yy))/n,0,1);return t*t*(3-2*t)
+def hpaste(k,v,l,m):
+    c=passes(O+f'H_{k}_{v}.exr');q=lights(c);H,W=q['lamp'].shape[:2];x=round(HB[0]*1080);y=round((1-HB[3]-.27)*1620);t=hfeather(H,W);S_=(slice(y,y+H),slice(x,x+W))
+    for g in SC:l[g][S_]=l[g][S_]*(1-t[...,None])+q[g]*t[...,None]
+    hm=np.asarray(Image.open(O+f'H_{k}_{v}_mask.png')).astype(float);m=m.astype(float).copy();m[S_]=m[S_]*(1-t[...,None])+hm*t[...,None];return m.astype(np.uint8)
 def main(k):
     for v in('n','b'):
         if not os.path.exists(O+f'{k}_{v}_mask.png'):continue
         N=k+('f' if v=='n' else 'b');c=passes(O+f'{k}_{v}.exr');l=lights(c)
-        if v=='n' and os.path.exists(O+f'{k}_nh.exr'):
-            q=lights(passes(O+f'{k}_nh.exr'));H,W=q['lamp'].shape[:2];fx=round(.365*1080);fy=round((.45-.27)*1620);yy,xx=np.mgrid[0:H,0:W];t=np.clip(np.minimum(np.minimum(xx,W-1-xx),np.minimum(yy,H-1-yy))/24.,0,1);t=(t*t*(3-2*t))[...,None]
-            for g in SC:l[g][fy:fy+H,fx:fx+W]=l[g][fy:fy+H,fx:fx+W]*(1-t)+q[g]*t
-        patch(l,np.asarray(Image.open(O+f'{k}_{v}_mask.png'))[...,3]/255.,round(.27*1620))
+        m=hpaste(k,v,l,np.asarray(Image.open(O+f'{k}_{v}_mask.png')))
+        patch(l,m[...,3]/255.,round(.27*1620))
         for g,q,s in(('lamp',86,1),('win',78,.7),('fire',74,.5)): save(enc(l[g],SC[g]),f'{N}_{g}',q,s)
         nx,nz=chan(c,'ViewLayer.Normal.X'),chan(c,'ViewLayer.Normal.Z');save((np.clip(np.stack([nx*.5+.5,nz*.5+.5,nx*0],-1),0,1)*255).astype(np.uint8),f'{N}_aux',72,.5)
-        m=np.asarray(Image.open(O+f'{k}_{v}_mask.png'));save(m[...,3],f'{N}_al',82);h,w=m.shape[:2]
+        save(m[...,3],f'{N}_al',82);h,w=m.shape[:2]
         Image.fromarray(m[...,:3]).resize((400,round(400*h/w)),Image.LANCZOS).save(AS+f'{N}_mask.webp',quality=92,method=6)
     rows={g:[] for g in SC}
     for e in('shut','wow','talk'):
-        q=lights(passes(O+f'{k}_{e}.exr'))
+        q=lights(passes(O+f'H_{k}_{e}.exr'))
         for g in SC: rows[g].append(enc(q[g],SC[g]))
     save(np.concatenate([np.concatenate(rows[g],1) for g in('lamp','win','fire')],0),f'{k}f_fx',84)
-R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B')
+R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};SL=dict(buran='A',pasha='A',kirill='A',kim='B',danila='B',tim='B',misha='B')
 def head(k,i,r,l,a):
     """чёткая голова поверх кадра"""
-    hx,hy,_,_=json.load(open(O+f'ex_{k}_{i}_h.json'));c=passes(O+f'ex_{k}_{i}_h.exr');q=lights(c);ha=alpha(c);h,w=ha.shape;x0=hx-round(r[0]*864);y0=hy
+    hx,hy,_,_=json.load(open(O+f'H_ex_{k}_{i}.json'));c=passes(O+f'H_ex_{k}_{i}.exr');q=lights(c);ha=alpha(c);h,w=ha.shape;x0=hx-round(r[0]*864);y0=hy
     yy,xx=np.mgrid[0:h,0:w];d=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/14.;m=np.clip(d,0,1);m=m*m*(3-2*m)
     X0,Y0=max(0,x0),max(0,y0);X1,Y1=min(a.shape[1],x0+w),min(a.shape[0],y0+h);A_=(slice(Y0,Y1),slice(X0,X1));B_=(slice(Y0-y0,Y1-y0),slice(X0-x0,X1-x0));t=m[B_]
     for g in SC: l[g][A_]=l[g][A_]*(1-t[...,None])+q[g][B_]*t[...,None]
@@ -56,7 +61,14 @@ def ex(k):
     w,h=x1-x0,H-y0;lh=min(lh,h);at={g:np.zeros((h*3,w*3,3),np.uint8) for g in SC};aa=np.zeros((h*3,w*3),np.uint8)
     for i in range(9):
         c=fr[i] if i<8 else lg;a=al[i] if i<8 else la;sl=(slice(y0,H),slice(x0,x1)) if i<8 else (slice(0,lh),slice(x0,x1));l=lights(c);a=a.copy()
-        if i<8 and os.path.exists(O+f'ex_{k}_{i}_h.json'): head(k,i,r,l,a)
+        if i<8 and os.path.exists(O+f'H_ex_{k}_{i}.json'): head(k,i,r,l,a)
+        if k=='tim' and os.path.exists(O+'knee_tim.json'):
+            kx,ky=json.load(open(O+'knee_tim.json'));kc=passes(O+'knee_tim.exr');kq=lights(kc);ka=alpha(kc);kh,kw=ka.shape;t=hfeather(kh,kw,10.);X0=kx-round(r[0]*864);Y0=ky-(0 if i<8 else 726)
+            y0_,y1_=max(0,Y0),min(a.shape[0],Y0+kh);x1_=min(a.shape[1],X0+kw)
+            if y1_>y0_:
+                S1=(slice(y0_,y1_),slice(X0,x1_));S2=(slice(y0_-Y0,y1_-Y0),slice(0,x1_-X0));tt=t[S2]
+                for g in SC:l[g][S1]=l[g][S1]*(1-tt[...,None])+kq[g][S2]*tt[...,None]
+                a[S1]=a[S1]*(1-tt)+ka[S2]*tt
         Y,X=i//3*h,i%3*w
         for g in SC:
             q=enc(l[g][sl]*(a[sl][...,None]>.002),SC[g]);at[g][Y:Y+q.shape[0],X:X+w]=q

@@ -1,6 +1,7 @@
 """Финальный рендер: python3 prod.py main|ex <гости…>|bg"""
 import sys,time,json,os;sys.path.insert(0,'/home/claude/game/render')
 import bpy,numpy as np,scene as sc,face,guest,human,stage as st
+from mathutils import Vector
 G='/home/claude/game/';O=G+'exr3/'
 R_MAIN=(0,0,1,.73);R_FACE=(.365,.33,.635,.55)
 R_EX={'P':(.10,.44,.94,1),'A':(.02,.44,.78,1),'B':(.50,.44,1,1)};R_LEG={'P':(.10,.06,.94,.44),'A':(.02,.06,.78,.44),'B':(.50,.06,1,.44)}
@@ -9,7 +10,8 @@ def shoot(path,reg,spp,pct=100):
     S=sc.S;S.render.filepath=path;S.cycles.samples=spp;S.render.resolution_percentage=pct;S.render.use_border=True;S.render.use_crop_to_border=True
     S.render.border_min_x,S.render.border_min_y,S.render.border_max_x,S.render.border_max_y=reg
     t=time.time();bpy.ops.render.render(write_still=True);print('DONE',os.path.basename(path),round(time.time()-t),time.strftime('%H:%M:%S'),flush=True)
-def mask(k,x,room):
+R_HEAD=(.29,.32,.71,.70)
+def mask(k,x,room,reg=None):
     S=sc.S;im=S.render.image_settings;S.render.film_transparent=True
     for o in room:o.is_holdout=True
     lit=[o for o in S.objects if o.type=='LIGHT'];
@@ -26,7 +28,7 @@ def mask(k,x,room):
         n=o.name.split('.')[0];m=N.m if o is ob else rb if n.startswith('robe') else sk if n in('h','lash','mole') else bk
         for s in o.material_slots:s.material=m
     im.media_type='IMAGE';im.file_format='PNG';im.color_mode='RGBA';im.color_depth='8';S.view_settings.view_transform='Raw';S.cycles.max_bounces=0;S.cycles.transparent_max_bounces=12;S.camera.data.dof.use_dof=True
-    shoot(O+f'{k}_mask.png',R_MAIN,10)
+    shoot(O+f'{k}_mask.png',reg or R_MAIN,12)
     im.color_mode='RGB';im.media_type='MULTI_LAYER_IMAGE';im.file_format='OPEN_EXR_MULTILAYER';im.color_depth='16';S.cycles.max_bounces=5;S.render.film_transparent=False
     for o in room:o.is_holdout=False
     for o in lit:o.hide_render=False
@@ -41,6 +43,33 @@ def go(cmd,keys):
                 x,TW=st.rear(k) if e=='b' else st.main(k,'n' if e=='nh' else e);shoot(O+f'{k}_{e}.exr',R_MAIN if e in('n','b') else R_FACE,12 if e in('n','b') else 40 if e=='nh' else 20)
                 if e in('n','b'):mask(k+'_'+e,x,room)
                 st.wipe(room)
+    if cmd=='heads':
+        st.proxies();room=set(S.objects)
+        for k in keys:
+            for e in('n','b','shut','wow','talk'):
+                f=O+(f'H_{k}_{e}.exr')
+                if os.path.exists(f) and (e not in('n','b') or os.path.exists(O+f'H_{k}_{e}_mask.png')):continue
+                x,TW=st.rear(k) if e=='b' else st.main(k,e);shoot(f,R_HEAD if e in('n','b') else R_FACE,30 if e=='n' else 22)
+                if e in('n','b'):mask(f'H_{k}_{e}',x,room,R_HEAD)
+                st.wipe(room)
+    if cmd=='exh':
+        room=set(S.objects);S.render.film_transparent=True;S.camera.data.dof.aperture_fstop=14
+        from bpy_extras.object_utils import world_to_camera_view as wc
+        for o in room:
+            if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
+        for k in keys:
+            for i in range(8):
+                h=O+f'H_ex_{k}_{i}.exr'
+                if os.path.exists(h):continue
+                x,TW=st.extra(k,i,8,SL[k],lod=.8);bpy.context.view_layer.update();c=wc(S,S.camera,TW@x['mid']);X=round(c.x*864);Y=round(c.y*1296)
+                x0,y0,x1,y1=max(0,X-96),Y-88,min(864,X+96),min(1296,Y+124);shoot(h,((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),34,80)
+                json.dump([x0,1296-y1,x1-x0,y1-y0],open(O+f'H_ex_{k}_{i}.json','w'));st.wipe(room)
+    if cmd=='knee':
+        room=set(S.objects);S.render.film_transparent=True;from bpy_extras.object_utils import world_to_camera_view as wc
+        for o in room:
+            if o.type not in('LIGHT','CAMERA'):o.is_holdout=True
+        x,TW=st.extra('tim',0,8,'B',lod=.4);bpy.context.view_layer.update();c=wc(S,S.camera,TW@Vector(x['jp']['lowerleg01.R']));X=round(c.x*864);Y=round(c.y*1296);print('knee',X,1296-Y)
+        x0,y0,x1,y1=X-80,Y-84,min(864,X+80),Y+84;shoot(O+'knee_tim.exr',((x0+.01)/864,(y0+.01)/1296,(x1+.01)/864,(y1+.01)/1296),30,80);json.dump([x0,1296-y1],open(O+'knee_tim.json','w'))
     if cmd=='patch': shoot(O+'patch.exr',(.17,.55,.34,.67),40)
     if cmd=='ex':
         room=set(S.objects);S.render.film_transparent=True

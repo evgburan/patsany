@@ -2,7 +2,7 @@ import base64,json,sys,os,subprocess,numpy as np
 G='/home/claude/game/';AS=G+'assets3/';A1=G+'assets/';OLD='/tmp/claude-0/s/810164978498/scratchpad/'
 b=lambda p,m='image/webp':'data:%s;base64,'%m+base64.b64encode(open(p,'rb').read()).decode()
 ids='buran kim pasha danila kirill tim'.split()
-A={'bg':{k:b(AS+f'bg_{k}.webp') for k in('lamp','win','fire','aux')},'g':{i:{**{v:{k:b(AS+f'{i}{v}_{k}.webp') for k in('lamp','win','fire','aux','mask','al')+(('fx',) if v=='f' else ())} for v in 'fb'},'photo':b(A1+i+'_photo.webp')} for i in ids},'ex':{i:{k:b(AS+f'ex_{i}_{k}.webp') for k in('lamp','win','fire','al')} for i in ids},'bear':b(AS+'bear.webp'),'foam':b(A1+'foam.webp'),'leaf':b(A1+'leaf.webp'),'tools':{'soap':b(A1+'mochalka.webp'),'venik':b(A1+'venik.webp'),'water':b(A1+'kovsh.webp')}}
+A={'bg':{k:b(AS+f'bg_{k}.webp') for k in('lamp','win','fire','aux')},'g':{i:{**{v:{k:b(AS+f'{i}{v}_{k}.webp') for k in('lamp','win','fire','aux','mask','al')+(('fx',) if v=='f' else ())} for v in 'fb'},'photo':b(A1+i+'_photo.webp')} for i in ids},'ex':{i:{k:b(AS+f'ex_{i}_{k}.webp') for k in('lamp','win','fire','al')} for i in ids+['misha']},'bear':b(AS+'bear.webp'),'foam':b(A1+'foam.webp'),'leaf':b(A1+'leaf.webp'),'tools':{'soap':b(A1+'mochalka.webp'),'venik':b(A1+'venik.webp'),'water':b(A1+'kovsh.webp')}}
 A['g']['danila']['photo2']=A['g']['danila']['photo'];A['g']['danila']['photo']=b(A1+'danila2_photo.webp')
 m=json.load(open(G+'meta2.json'));m.update(json.load(open(G+'layout.json')))
 def rect(q):
